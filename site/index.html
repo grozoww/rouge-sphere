@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Rouge Sphere: a roguelike shooter on very small planets</title>
+    <meta name="description" content="A roguelike shooter that runs in your browser. Clear the waves, pick upgrades, beat the boss, fly to the next planet. Split screen co-op for up to four players." />
+    <meta name="theme-color" content="#0b0f12" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Rouge Sphere" />
+    <meta property="og:description" content="A roguelike shooter on very small planets. Play it in your browser." />
+    <meta property="og:url" content="https://grozoww.github.io/rouge-sphere/" />
+    <meta property="og:image" content="https://grozoww.github.io/rouge-sphere/media/cindral.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://grozoww.github.io/rouge-sphere/" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-34 -34 68 68'%3E%3Ccircle r='32' fill='%236dff9c'/%3E%3CclipPath id='d'%3E%3Ccircle r='32'/%3E%3C/clipPath%3E%3Cpath clip-path='url(%23d)' fill-rule='evenodd' d='M-40 -40H40V40H-40zM-26 -12A36 36 0 1 0 46 -12A36 36 0 1 0 -26 -12z' fill='%230a0d0f' opacity='.55'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./site.css" />
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <div class="orbit" aria-hidden="true"></div>
+        <div class="hero-text">
+          <h1><span class="sr">Rouge Sphere</span><!--lettering:ROUGE SPHERE--></h1>
+          <p class="lead">A roguelike shooter on planets so small you can run around them. Clear the waves, pick upgrades, beat the boss, fly on.</p>
+          <div class="actions">
+            <a class="btn primary cut" href="./play/">Play in the browser</a>
+            <a class="btn cut" href="https://github.com/grozoww/rouge-sphere">Code on GitHub</a>
+          </div>
+          <p class="note">Nothing to install. Mouse and keyboard, gamepad or touch.</p>
+        </div>
+      </section>
+
+      <section class="planet" style="--accent: #6dff9c">
+        <video muted loop playsinline preload="none" poster="./media/mossara.jpg" src="./media/mossara.mp4" aria-label="Fight against the Hive Matriarch in the jungle"></video>
+        <div class="planet-text">
+          <h2><span class="sr">Mossara</span><!--lettering:MOSSARA--></h2>
+          <p class="tagline">The Breathing Jungle</p>
+          <p>Glowing fungus, warm fog, and a hive that has noticed you. The Hive Matriarch is waiting in wave 6.</p>
+        </div>
+        <button class="clip-toggle cut" type="button" aria-label="Pause the clips"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M6 5h4v14H6zM14 5h4v14h-4z"/><path class="i-play" d="M7 4l13 8-13 8z"/></svg></button>
+      </section>
+
+      <section class="planet" style="--accent: #ff7a3c">
+        <video muted loop playsinline preload="none" poster="./media/cindral.jpg" src="./media/cindral.mp4" aria-label="Fight against the Magma Colossus on black rock"></video>
+        <div class="planet-text">
+          <h2><span class="sr">Cindral</span><!--lettering:CINDRAL--></h2>
+          <p class="tagline">The Cracked Furnace</p>
+          <p>Black basalt over a molten core. The Magma Colossus sends rings of fire along the ground. Dash through them.</p>
+        </div>
+        <button class="clip-toggle cut" type="button" aria-label="Pause the clips"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M6 5h4v14H6zM14 5h4v14h-4z"/><path class="i-play" d="M7 4l13 8-13 8z"/></svg></button>
+      </section>
+
+      <section class="planet" style="--accent: #7fd4ff">
+        <video muted loop playsinline preload="none" poster="./media/glacius.jpg" src="./media/glacius.mp4" aria-label="Fight against the Frost Wyrm on the ice"></video>
+        <div class="planet-text">
+          <h2><span class="sr">Glacius</span><!--lettering:GLACIUS--></h2>
+          <p class="tagline">The Silent Shard</p>
+          <p>Crystal and dead light. The ice is thin, and the Frost Wyrm swims below it.</p>
+        </div>
+        <button class="clip-toggle cut" type="button" aria-label="Pause the clips"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M6 5h4v14H6zM14 5h4v14h-4z"/><path class="i-play" d="M7 4l13 8-13 8z"/></svg></button>
+      </section>
+
+      <section class="planet" style="--accent: #ff7d86">
+        <video muted loop playsinline preload="none" poster="./media/yulheim.jpg" src="./media/yulheim.mp4" aria-label="An elf fights Baron Humbug in the snow"></video>
+        <div class="planet-text">
+          <h2><span class="sr">Yulheim</span><!--lettering:YULHEIM--></h2>
+          <p class="tagline"><span class="in-season">Open until the end of February</span><span class="off-season">Opens again on December 1</span></p>
+          <p>Somebody stole the presents, and you are one of Santa's elves. Bring snowballs, icicles and candy canes. Santa flies over and drops bombs on your side.</p>
+        </div>
+        <button class="clip-toggle cut" type="button" aria-label="Pause the clips"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M6 5h4v14H6zM14 5h4v14h-4z"/><path class="i-play" d="M7 4l13 8-13 8z"/></svg></button>
+      </section>
+
+      <section class="coop">
+        <div class="coop-text">
+          <h2>Four players, one screen</h2>
+          <p>Plug in the gamepads and choose Co-op. Everybody gets their own part of the screen and their own build. When a friend goes down, stand next to them to get them up.</p>
+          <p>For two players, one of you can take the keyboard and mouse.</p>
+        </div>
+        <img class="cut" src="./media/coop.jpg" width="1600" height="900" loading="lazy" alt="Split screen with four players, each in their own colour" />
+      </section>
+
+      <section class="controls">
+        <h2>Controls</h2>
+        <table>
+          <thead><tr><td></td><th scope="col">Keyboard and mouse</th><th scope="col">Gamepad</th><th scope="col">Touch</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Move</th><td><kbd>WASD</kbd></td><td>Left stick</td><td>Left thumb</td></tr>
+            <tr><th scope="row">Aim</th><td>Mouse</td><td>Right stick</td><td>Right thumb</td></tr>
+            <tr><th scope="row">Fire</th><td>Left button</td><td><kbd>RT</kbd></td><td>Right thumb</td></tr>
+            <tr><th scope="row">Dash</th><td><kbd>Space</kbd></td><td><kbd>A</kbd> or <kbd>LT</kbd></td><td>Button</td></tr>
+            <tr><th scope="row">Switch weapon</th><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> or wheel</td><td><kbd>LB</kbd> <kbd>RB</kbd></td><td>Button</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+    <footer>
+      <a class="btn primary cut" href="./play/">Play in the browser</a>
+      <p>Made with TypeScript, three.js and Blender. <a href="https://github.com/grozoww/rouge-sphere">The code is on GitHub.</a></p>
+    </footer>
+  </body>
+</html>

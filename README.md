@@ -2,6 +2,8 @@
 
 A roguelike shooter in the browser. You are a small alien in a space suit, alone on a very small planet full of bigger aliens. Clear the waves, pick upgrades, beat the boss, fly to the next planet.
 
+**[Play it in the browser](https://grozoww.github.io/rouge-sphere/)**
+
 ![Fight against the Magma Colossus](docs/screenshots/magma.jpg)
 
 - 3 planets, 10 enemy types, 3 bosses
@@ -65,3 +67,5 @@ Built with TypeScript, [three.js](https://threejs.org) and Vite. The models are 
 npm test
 npm run build
 ```
+
+The page around the game is in [site](site): `npm run dev:site` shows it, `npm run build:site` builds it with the game in `dist/play`. Every push to `main` puts it online.

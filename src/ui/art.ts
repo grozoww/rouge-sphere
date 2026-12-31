@@ -4,7 +4,7 @@ import { PLANETS } from '../core/planets';
 import { svg } from './dom';
 
 /** Centre lines on a 44 x 64 cell, drawn with a 14-wide stroke. */
-const LETTERS: Record<string, string> = {
+export const LETTERS: Record<string, string> = {
   R: 'M7 64V7H30L37 14V28L30 35H7M23 35L37 51V64',
   U: 'M7 0V50L14 57H30L37 50V0',
   G: 'M44 7H14L7 14V50L14 57H37V33H21',

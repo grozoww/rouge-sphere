@@ -5,5 +5,5 @@
     "strict": true, "noUnusedLocals": false, "noImplicitOverride": true,
     "skipLibCheck": true, "noEmit": true, "isolatedModules": true
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests", "site"]
 }

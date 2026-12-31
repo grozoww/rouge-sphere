@@ -1,0 +1,106 @@
+/* The page speaks the language of the game: dark plates, two cut corners, one accent that comes from the planet. */
+:root {
+  --accent: #6dff9c;
+  --ink: #0b0f12; --raised: #1b2427; --raised-2: #2a363a; --line: #46565a; --text: #f1f5ee; --muted: #b3bfbc;
+  --num: 'DIN Alternate', 'Bahnschrift', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --body: 'Avenir Next', 'Segoe UI Variable Text', 'Segoe UI', 'Roboto', system-ui, sans-serif;
+  --side: max(clamp(1.25rem, 5vw, 6rem), env(safe-area-inset-left, 0px));
+  --out: cubic-bezier(.16, 1, .3, 1);
+  color-scheme: dark; scrollbar-color: var(--line) var(--ink);
+  font-size: clamp(16px, .55vw + 10px, 22px);
+}
+.winter { --accent: #ff7d86; }
+* { box-sizing: border-box; margin: 0; }
+::selection { background: var(--accent); color: var(--ink); }
+body { background: var(--ink); color: var(--text); font: 500 1.05rem/1.5 var(--body); -webkit-text-size-adjust: 100%; }
+p { max-width: 34rem; text-wrap: pretty; }
+a { color: var(--accent); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--text); outline-offset: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+h2 { font: 700 clamp(2rem, 4vw, 3.2rem)/1.05 var(--num); text-wrap: balance; }
+
+/* ---------------------------------------------------------------- shared parts */
+.cut { --c: .8rem; clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 3.4rem; padding: 0 1.7rem;
+  font-weight: 700; font-size: 1.15rem; line-height: 1; color: var(--text); background: var(--raised); text-decoration: none; white-space: nowrap;
+  transition: background-color .14s, transform .14s var(--out);
+}
+.btn:hover { background: var(--raised-2); }
+.btn:active { transform: translateY(2px); }
+.btn.primary { background: var(--accent); color: var(--ink); }
+.btn.primary:hover { background: color-mix(in oklab, var(--accent) 78%, #fff); }
+/* the cut would clip an outline, so focus is a ring inside the plate */
+.cut:focus-visible { outline: none; box-shadow: inset 0 0 0 4px var(--text); }
+.btn.primary:focus-visible { box-shadow: inset 0 0 0 4px var(--ink); }
+.lettering { display: block; width: 100%; height: auto; overflow: visible; }
+.stroke { fill: none; stroke: var(--text); stroke-width: 14; stroke-linejoin: miter; }
+.disc { fill: var(--accent); } .night { fill: var(--ink); opacity: .55; }
+
+/* ---------------------------------------------------------------- first view: the planet from orbit */
+.hero { position: relative; display: grid; align-items: center; min-height: 100svh; padding: 3rem var(--side); isolation: isolate; overflow: hidden; }
+.orbit { position: absolute; inset: 0; z-index: -1; background: var(--ink) url(./pictures/orbit-mossara.jpg) 72% 50% / cover; }
+.winter .orbit { background-image: url(./pictures/orbit-yulheim.jpg); }
+.orbit::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(11 15 18 / .82) 25%, transparent 56%), linear-gradient(0deg, var(--ink), transparent 14%); }
+.hero-text { display: grid; gap: 1.6rem; width: min(27rem, 38vw); }
+.lead { font-size: 1.2rem; line-height: 1.45; }
+.actions { display: flex; flex-wrap: wrap; gap: .8rem; }
+.note { color: var(--muted); font-size: 1rem; }
+
+.hero .lettering { max-width: min(24rem, 32vw); }
+.hero .actions { width: max-content; max-width: calc(100vw - 2 * var(--side)); }
+
+/* ---------------------------------------------------------------- one planet, one fight */
+.planet { position: relative; min-height: min(100svh, 62vw); overflow: hidden; isolation: isolate; }
+.planet video { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+/* each clip comes out of the dark of space and goes back into it */
+.planet::before { content: ''; position: absolute; inset: 0; z-index: -1; background:
+  linear-gradient(180deg, var(--ink), transparent 16%, transparent 84%, var(--ink)),
+  radial-gradient(90% 95% at 0% 0%, rgb(11 15 18 / .92) 36%, transparent 80%); }
+.planet-text { display: grid; gap: .7rem; width: min(30rem, 40vw); padding: clamp(3.5rem, 7vw, 7rem) 0 3rem; margin-left: var(--side); }
+.planet h2 { margin-bottom: .5rem; }
+.planet .lettering { width: auto; height: clamp(2.6rem, 4.6vw, 4.6rem); max-width: 100%; }
+.tagline { font: 700 1.6rem/1.15 var(--num); color: var(--accent); }
+.winter .off-season, :root:not(.winter) .in-season { display: none; }
+.clip-toggle { --c: .6rem; position: absolute; right: var(--side); bottom: clamp(2rem, 5vw, 4rem); display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0; border: 0; color: var(--text); background: rgb(11 15 18 / .75); cursor: pointer; }
+.clip-toggle:hover { background: var(--raised-2); }
+.clip-toggle svg { width: 1.4rem; fill: currentColor; }
+.i-play, .still .i-pause { display: none; } .still .i-play { display: inline; }
+/* the name is drawn once, stroke by stroke, when its planet comes into view */
+@media (prefers-reduced-motion: no-preference) {
+  .ready .planet:not(.seen) .stroke { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .ready .planet.seen .stroke { stroke-dasharray: 1; animation: draw .9s var(--out) backwards; }
+  .planet .stroke:nth-child(2) { animation-delay: .06s; } .planet .stroke:nth-child(3) { animation-delay: .12s; } .planet .stroke:nth-child(4) { animation-delay: .18s; }
+  .planet .stroke:nth-child(5) { animation-delay: .24s; } .planet .stroke:nth-child(6) { animation-delay: .3s; } .planet .stroke:nth-child(7) { animation-delay: .36s; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+}
+
+/* ---------------------------------------------------------------- co-op and controls */
+.coop { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; padding: clamp(5rem, 10vw, 10rem) var(--side) clamp(3rem, 6vw, 6rem); }
+.coop-text { display: grid; gap: 1.1rem; }
+.coop img { --c: 1.5rem; display: block; width: 100%; height: auto; }
+.controls { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 1.5rem clamp(2rem, 5vw, 5rem); padding: clamp(3rem, 6vw, 6rem) var(--side); }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: .85rem 1rem .85rem 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); vertical-align: middle; }
+thead th { color: var(--muted); font-weight: 500; } tbody th { font-weight: 700; }
+kbd { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; padding: 0 .45rem; margin-right: .25rem; font: 700 .9rem/1 var(--num); background: var(--raised); border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 3px; }
+footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem 3rem; padding: clamp(3rem, 6vw, 5rem) var(--side) calc(clamp(3rem, 6vw, 5rem) + env(safe-area-inset-bottom, 0px)); color: var(--muted); }
+
+/* ---------------------------------------------------------------- phones and tall windows: picture above, words below */
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .hero { align-items: end; min-height: min(100svh, 130vw + 20rem); padding-bottom: 2rem; }
+  .orbit { background: var(--ink) url(./pictures/orbit-mossara-tall.jpg) 50% 0 / 100% auto no-repeat; }
+  .winter .orbit { background-image: url(./pictures/orbit-yulheim-tall.jpg); }
+  .orbit::after { background: linear-gradient(0deg, var(--ink) 22rem, rgb(11 15 18 / .7) 30rem, transparent 39rem); }
+  .hero-text, .hero .actions { width: auto; } .hero-text { gap: 1.2rem; } .hero .lettering { max-width: 19rem; } .lead { font-size: 1.1rem; }
+  .actions .btn { flex: 1 1 13rem; }
+  .planet { min-height: 0; padding-top: 72vw; }
+  .planet video { inset: 0 0 auto; height: 84vw; }
+  .planet::before { inset: 0 0 auto; height: 84.500vw; background: linear-gradient(180deg, var(--ink), transparent 18%, transparent 62%, var(--ink) 97%); }
+  .planet-text { width: auto; margin-inline: var(--side); padding: 0 0 3.5rem; }
+  .planet .lettering { height: 2.7rem; } .tagline { font-size: 1.4rem; }
+  .clip-toggle { bottom: auto; top: 58vw; }
+  .coop, .controls { grid-template-columns: minmax(0, 1fr); }
+  th, td { padding-right: .6rem; font-size: .95rem; } kbd { min-width: 1.45rem; height: 1.5rem; padding: 0 .3rem; margin-right: .1rem; }
+}
