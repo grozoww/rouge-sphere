@@ -307,6 +307,7 @@ function createShared(ctx: Ctx) {
   ev.on('wave:start', (e) => (e.boss
     ? showBanner(ENEMY_NAME[ctx.world.planet.boss], 'Final wave', 'boss-wave', 2.6)
     : showBanner(`Wave ${e.wave}`, e.wave === 1 ? ctx.world.planet.name : `of ${e.total}`, '', 1.7)));
+  ev.on('santa', ({ first }) => { if (first) showBanner('Santa is coming', 'His bombs hurt only monsters', 'clear', 2.4); });
   ev.on('wave:cleared', () => showBanner('Wave cleared', '', 'clear', 1.6));
   ev.on('run:start', () => { banner.classList.remove('on'); buildTeam(); });
   function countFps(dt: number) {

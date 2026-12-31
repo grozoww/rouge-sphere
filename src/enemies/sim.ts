@@ -1,12 +1,12 @@
 import { Vector3 } from 'three';
 import { anyTangent, directionTo, moveOnSphere, pointAt, randomAround, rotateTangent, toTangent } from '../core/sphere';
 import { nearestSeat, quake, randomSeat } from '../core/coop';
-import type { Ctx, DamageOpts, Enemy, EnemyId, EnemySystem, PlanetId } from '../core/types';
+import type { Ctx, DamageOpts, Enemy, EnemyId, EnemySystem, PlanetId, ProjectileSpec } from '../core/types';
 import { BOSS_IDS } from '../core/types';
 import { makeActor, type Actor } from './actor';
 import { BRAINS } from './brains';
 import { BOSS_BRAINS } from './bosses';
-import { DEATH_TIME, DEFS, ELITE, EMERGE_TIME, STATUS, TEAM, TUNE, scaleDamage, scaleHp, teamScale } from './data';
+import { BOMBS, DEATH_TIME, DEFS, ELITE, EMERGE_TIME, STATUS, TEAM, TUNE, scaleDamage, scaleHp, teamScale } from './data';
 import { Grid } from './grid';
 import { GroundFx } from './groundfx';
 import { EnemyRenderer } from './renderer';
@@ -290,8 +290,8 @@ export class EnemySim implements EnemySystem {
     this.dead.push(a);
     const { vfx, events } = this.ctx;
     vfx.burst(a.pos, { color: a.def.color, count: a.boss ? 80 : a.elite ? 24 : 10, speed: a.boss ? 10 : 6 });
-    if (a.type === 'bomber' && !quiet) {
-      const t = TUNE.bomber;
+    const t = BOMBS[a.type];
+    if (t && !quiet) {
       if (a.state === 'boom') this.blast(a.pos, 0, t.splash * a.size, a);
       else { vfx.telegraph(a.pos, t.splash * a.size, t.deathFuse, a.def.color); this.blast(a.pos, t.deathFuse, t.splash * a.size, a); }
     }
@@ -422,27 +422,27 @@ export class EnemySim implements EnemySystem {
     }
   }
   blast(pos: Vector3, delay: number, radius: number, a: Actor) {
-    this.blasts.push({ pos: pos.clone(), t: delay, radius, damage: a.def.damage * a.power, enemyDamage: TUNE.bomber.enemyDamage * this.ctx.world.planet.difficulty, color: a.def.color, by: a.by });
+    this.blasts.push({ pos: pos.clone(), t: delay, radius, damage: a.def.damage * a.power, enemyDamage: (BOMBS[a.type]?.enemyDamage ?? 0) * this.ctx.world.planet.difficulty, color: a.def.color, by: a.by });
   }
-  /** The bomber's own explosion: dies on the spot. */
+  /** The own explosion of a walking bomb: dies on the spot. */
   detonate(a: Actor) { this.kill(a, false); }
   shockwave(a: Actor, damage: number, speed: number, max: number, slow = 0) {
     this.shockwaves.push({ pos: a.pos.clone(), r: a.radius, max, speed, damage: Math.round(damage * a.power), color: a.def.color, hits: 0, slow });
   }
 
-  shoot(a: Actor, dir: Vector3, speed: number, range: number, damage: number, look: 'orb' | 'shard' | 'flame' | 'bolt', extra: { height?: number; scale?: number; radius?: number; homing?: number } = {}) {
+  shoot(a: Actor, dir: Vector3, speed: number, range: number, damage: number, look: NonNullable<ProjectileSpec['look']>, extra: Pick<ProjectileSpec, 'height' | 'scale' | 'radius' | 'homing' | 'status'> = {}) {
     this.point(a.pos, dir, a.radius + 0.2, _v);
     // heading at the muzzle, not at the shooter's centre
     toTangent(_w.copy(dir), _v).normalize();
     this.ctx.projectiles.spawn({ team: 'enemy', pos: _v, dir: _w, speed, range, damage: Math.round(damage * a.power), look, color: a.def.color, height: 0.9, ...extra });
   }
   /** Arcing shot with a landing warning. Returns the flight time. */
-  lob(a: Actor, target: Vector3, speed: number, damage: number, splash: number, arc: number, look: 'acid' | 'fireball') {
+  lob(a: Actor, target: Vector3, speed: number, damage: number, splash: number, arc: number, look: NonNullable<ProjectileSpec['look']>, status?: ProjectileSpec['status']) {
     const { ctx } = this;
     if (directionTo(a.pos, target, _w).lengthSq() === 0) _w.copy(a.fwd);
     const dist = Math.max(0.5, a.pos.angleTo(target) * ctx.world.radius), flight = dist / speed;
     ctx.vfx.telegraph(target, splash, flight, a.def.color);
-    ctx.projectiles.spawn({ team: 'enemy', pos: a.pos, dir: _w, speed, range: dist, damage: Math.round(damage * a.power), arc, explode: splash, height: a.def.height * 0.6, look, color: a.def.color });
+    ctx.projectiles.spawn({ team: 'enemy', pos: a.pos, dir: _w, speed, range: dist, damage: Math.round(damage * a.power), arc, explode: splash, height: a.def.height * 0.6, look, color: a.def.color, status });
     return flight;
   }
 
@@ -454,12 +454,12 @@ export class EnemySim implements EnemySystem {
     this.ctx.vfx.burst(_v, { color, count: 3, speed: 2.5, size: 0.2, life: 0.5 });
   }
 
-  /** Births a grub next to `mother`. Respects noSpawns and the global cap. */
-  birth(mother: Actor, max: number, cap: number) {
+  /** Births a small enemy next to `mother`. Respects noSpawns and the global cap. */
+  birth(mother: Actor, max: number, cap: number, type: EnemyId = this.ctx.world.planet.swarm) {
     if (this.ctx.debug.noSpawns || mother.children >= max || this.actors.length >= cap) return false;
     const pos = randomAround(this.ctx.rng, mother.pos, mother.radius + 0.4, mother.radius + 1.6, this.ctx.world.radius, _v);
-    this.ctx.world.collide(pos, DEFS.grub.radius);
-    const g = this.spawn('grub', pos);
+    this.ctx.world.collide(pos, DEFS[type].radius);
+    const g = this.spawn(type, pos);
     g.owner = mother;
     g.emerge *= 0.6;
     mother.children++;

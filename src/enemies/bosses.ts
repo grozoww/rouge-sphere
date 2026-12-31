@@ -10,7 +10,8 @@ const _d = new Vector3(), _p = new Vector3();
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
 /** Attack states end by calling `rest`. */
-type Attacks = Record<string, { weight: number; start(a: Actor, sim: EnemySim): void; run: Brain }>;
+interface Attack { weight: number; start(a: Actor, sim: EnemySim): void; run: Brain }
+type Attacks = Record<string, Attack>;
 /** Phase 2 plays everything 20% faster. */
 const pace = (a: Actor) => (a.phase === 2 ? 1.2 : 1);
 
@@ -58,6 +59,96 @@ function boss(attacks: Attacks, cfg: { rest: number; contact: number; keep: numb
 /** `a.t` advances in real time; attack timers use this clock so phase 2 is faster. */
 const clock = (a: Actor) => a.t * pace(a);
 
+// ------------------------------------------------------------------ attacks that several bosses share
+/** One long rush along a marked lane, two in phase 2. */
+const rush = (t: { aim: number; lock: number; again: number; speed: number; length: number }): Attack => ({
+  weight: 3,
+  start: (a, sim) => { sim.ctx.audio.play('boss_roar', { pos: a.pos, volume: 0.6 }); },
+  run(a, dt, sim) {
+    // the lane locks at `aim`; the time after that is the same in both phases, so it can always be walked out of
+    const time = clock(a), aim = t.aim, warn = aim + t.lock * pace(a), run = t.length / t.speed;
+    if (time < warn) {
+      sim.stop(a, dt);
+      if (time < aim) sim.turn(a, a.toPlayer, dt, 4);
+      a.dir.copy(a.fwd);
+      a.wind = time / warn;
+      sim.fx.line(a.pos, a.dir, t.length, a.radius * 2, a.wind, a.def.color);
+    } else if (time < warn + run) {
+      a.wind = 0; a.strike = 1;
+      a.fwd.copy(a.dir);
+      a.vel.copy(a.dir).multiplyScalar(t.speed * pace(a));
+      if (sim.ram(a, 0.3, a.def.damage)) a.cd2 = 0.9;
+    } else {
+      a.strike = 0;
+      sim.stop(a, dt, 8);
+      // before a second rush: long enough that a dash spent on this one is back when the next lane locks
+      const again = a.phase === 2 && a.n === 0;
+      if (again) sim.turn(a, a.toPlayer, dt, 1.5);
+      if (a.t < (warn + run) / pace(a) + (again ? t.again : 0.4)) return;
+      if (a.phase === 2 && a.n++ === 0) sim.go(a, a.state); else rest(a, sim);
+    }
+  },
+});
+
+/** Slam, then rings that run along the ground: dash through them. */
+const slam = (t: { warn: number; radius: number; rings: number; rings2: number; gap: number; speed: number; max: number; damage: number; slow: number }): Attack => ({
+  weight: 4,
+  start(a, sim) { sim.ctx.vfx.telegraph(a.pos, t.radius, t.warn / pace(a), a.def.color); sim.ctx.audio.play('telegraph', { pos: a.pos }); },
+  run(a, dt, sim) {
+    sim.stop(a, dt, 14);
+    const time = clock(a), next = t.warn + a.n * t.gap, rings = a.phase === 2 ? t.rings2 : t.rings;
+    if (a.n < rings) {
+      a.wind = clamp01(1 - (next - time) / (a.n ? t.gap * 0.7 : t.warn));
+      a.strike = Math.max(0, a.strike - dt * 5);
+      if (time < next) return;
+      if (a.n === 0) sim.hitCircle(a.pos, t.radius, a.def.damage * a.power);
+      sim.shockwave(a, t.damage, t.speed, t.max, t.slow);
+      sim.ctx.vfx.burst(a.pos, { color: a.def.color, count: 26, speed: 9 });
+      sim.ctx.audio.play('explosion', { pos: a.pos, pitch: 0.7 });
+      quake(sim.ctx, 0.35);
+      a.n++; a.strike = 1; a.wind = 0;
+    } else { a.strike = Math.max(0, a.strike - dt * 3); if (time > next + 0.4) rest(a, sim); }
+  },
+});
+
+/** Lobs on the player and around them. */
+const bombard = (t: { count: number; count2: number; warn: number; damage: number; splash: number; flight: number; arc: number; gap: number }, look: 'fireball' | 'stolen'): Attack => ({
+  weight: 3,
+  start: (a, sim) => { sim.ctx.audio.play('telegraph', { pos: a.pos }); },
+  run(a, dt, sim) {
+    sim.stop(a, dt); sim.turn(a, a.toPlayer, dt);
+    a.wind = clamp01(clock(a) / t.warn);
+    if (clock(a) < t.warn || (a.cd -= dt) > 0) return;
+    if (a.n >= (a.phase === 2 ? t.count2 : t.count)) return rest(a, sim);
+    if (a.n % 2 === 0) sim.predict(a, a.target, 0.7); else randomAround(sim.ctx.rng, a.prey.pos, 2.5, 6.5, sim.ctx.world.radius, a.target);
+    const dist = Math.max(3, a.pos.angleTo(a.target) * sim.ctx.world.radius);
+    sim.lob(a, a.target, Math.max(6, dist / t.flight), t.damage, t.splash, t.arc, look);
+    sim.ctx.audio.play('enemy_shoot', { pos: a.pos, pitch: 0.6 });
+    a.n++; a.cd = t.gap;
+  },
+});
+
+/** Volleys of shards; every second one is shifted by half a gap. */
+const fan = (t: { warn: number; warnNext: number; volleys: number; volleys2: number; shots: number; arc: number; damage: number; speed: number; range: number }, look: 'shard' | 'coal'): Attack => ({
+  weight: 4,
+  start: (a, sim) => { sim.ctx.audio.play('telegraph', { pos: a.pos, pitch: 1.3 }); },
+  run(a, dt, sim) {
+    sim.stop(a, dt); sim.turn(a, a.toPlayer, dt, 4);
+    const volleys = a.phase === 2 ? t.volleys2 : t.volleys, warn = a.n === 0 ? t.warn : t.warnNext;
+    const shards = t.shots - (a.n % 2);
+    a.cd += dt;
+    a.wind = clamp01(a.cd / warn);
+    a.strike = Math.max(0, a.strike - dt * 5);
+    if (a.n >= volleys) { a.wind = 0; if (a.cd > 0.4) rest(a, sim); return; }
+    const angle = (i: number) => (i / (shards - 1) - 0.5) * t.arc * (shards / t.shots);
+    for (let i = 0; i < shards; i++) sim.fx.line(a.pos, rotateTangent(_d.copy(a.fwd), a.pos, angle(i)), 6.5, 0.45, a.wind, a.def.color);
+    if (a.cd < warn) return;
+    for (let i = 0; i < shards; i++) sim.shoot(a, rotateTangent(_d.copy(a.fwd), a.pos, angle(i)), t.speed, t.range, t.damage, look, { scale: 1.5, radius: 0.32 });
+    sim.ctx.audio.play('enemy_shoot', { pos: a.pos, pitch: 1.4 });
+    a.n++; a.cd = 0; a.strike = 1;
+  },
+});
+
 // ------------------------------------------------------------------ hive
 const H = TUNE.boss_hive;
 const hive: Attacks = {
@@ -92,75 +183,14 @@ const hive: Attacks = {
       rest(a, sim);
     },
   },
-  /** One long rush along a marked lane, two in phase 2. */
-  charge: {
-    weight: 3,
-    start: (a, sim) => { sim.ctx.audio.play('boss_roar', { pos: a.pos, volume: 0.6 }); },
-    run(a, dt, sim) {
-      // the lane locks at `aim`; the time after that is the same in both phases, so it can always be walked out of
-      const time = clock(a), aim = H.chargeAim, warn = aim + H.chargeLock * pace(a), run = H.chargeLength / H.chargeSpeed;
-      if (time < warn) {
-        sim.stop(a, dt);
-        if (time < aim) sim.turn(a, a.toPlayer, dt, 4);
-        a.dir.copy(a.fwd);
-        a.wind = time / warn;
-        sim.fx.line(a.pos, a.dir, H.chargeLength, a.radius * 2, a.wind, a.def.color);
-      } else if (time < warn + run) {
-        a.wind = 0; a.strike = 1;
-        a.fwd.copy(a.dir);
-        a.vel.copy(a.dir).multiplyScalar(H.chargeSpeed * pace(a));
-        if (sim.ram(a, 0.3, a.def.damage)) a.cd2 = 0.9;
-      } else {
-        a.strike = 0;
-        sim.stop(a, dt, 8);
-        // before a second rush: long enough that a dash spent on this one is back when the next lane locks
-        const again = a.phase === 2 && a.n === 0;
-        if (again) sim.turn(a, a.toPlayer, dt, 1.5);
-        if (a.t < (warn + run) / pace(a) + (again ? H.chargeAgain : 0.4)) return;
-        if (a.phase === 2 && a.n++ === 0) sim.go(a, 'charge'); else rest(a, sim);
-      }
-    },
-  },
+  charge: rush(H.rush),
 };
 
 // ------------------------------------------------------------------ magma
 const M = TUNE.boss_magma;
 const magma: Attacks = {
-  /** Slam, then rings that run along the ground: dash through them. */
-  slam: {
-    weight: 4,
-    start(a, sim) { sim.ctx.vfx.telegraph(a.pos, M.slamRadius, M.slamWarn / pace(a), a.def.color); sim.ctx.audio.play('telegraph', { pos: a.pos }); },
-    run(a, dt, sim) {
-      sim.stop(a, dt, 14);
-      const time = clock(a), next = M.slamWarn + a.n * M.ringGap, rings = a.phase === 2 ? M.rings2 : M.rings;
-      if (a.n < rings) {
-        a.wind = clamp01(1 - (next - time) / (a.n ? M.ringGap * 0.7 : M.slamWarn));
-        a.strike = Math.max(0, a.strike - dt * 5);
-        if (time < next) return;
-        if (a.n === 0) sim.hitCircle(a.pos, M.slamRadius, a.def.damage * a.power);
-        sim.shockwave(a, M.ringDamage, M.ringSpeed, M.ringMax);
-        sim.ctx.vfx.burst(a.pos, { color: a.def.color, count: 26, speed: 9 });
-        sim.ctx.audio.play('explosion', { pos: a.pos, pitch: 0.7 });
-        quake(sim.ctx, 0.35);
-        a.n++; a.strike = 1; a.wind = 0;
-      } else { a.strike = Math.max(0, a.strike - dt * 3); if (time > next + 0.4) rest(a, sim); }
-    },
-  },
-  bombs: {
-    weight: 3,
-    start: (a, sim) => { sim.ctx.audio.play('telegraph', { pos: a.pos }); },
-    run(a, dt, sim) {
-      sim.stop(a, dt); sim.turn(a, a.toPlayer, dt);
-      a.wind = clamp01(clock(a) / 0.8);
-      if (clock(a) < 0.8 || (a.cd -= dt) > 0) return;
-      if (a.n >= (a.phase === 2 ? M.bombs2 : M.bombs)) return rest(a, sim);
-      if (a.n % 2 === 0) sim.predict(a, a.target, 0.7); else randomAround(sim.ctx.rng, a.prey.pos, 2.5, 6.5, sim.ctx.world.radius, a.target);
-      const dist = Math.max(3, a.pos.angleTo(a.target) * sim.ctx.world.radius);
-      sim.lob(a, a.target, Math.max(6, dist / 1.35), M.bombDamage, M.bombSplash, 7.5, 'fireball');
-      sim.ctx.audio.play('enemy_shoot', { pos: a.pos, pitch: 0.6 });
-      a.n++; a.cd = 0.26;
-    },
-  },
+  slam: slam(M.slam),
+  bombs: bombard(M.bombs, 'fireball'),
   /** A flame jet sweeps across the marked cone: outrun it or stand behind the boss. */
   fire: {
     weight: 3,
@@ -192,26 +222,7 @@ const magma: Attacks = {
 // ------------------------------------------------------------------ frost
 const F = TUNE.boss_frost;
 const frost: Attacks = {
-  /** Volleys of shards; every second one is shifted by half a gap. */
-  fan: {
-    weight: 4,
-    start: (a, sim) => { sim.ctx.audio.play('telegraph', { pos: a.pos, pitch: 1.3 }); },
-    run(a, dt, sim) {
-      sim.stop(a, dt); sim.turn(a, a.toPlayer, dt, 4);
-      const volleys = a.phase === 2 ? F.volleys2 : F.volleys, warn = a.n === 0 ? F.fanWarn : F.fanWarnNext;
-      const shards = F.shards - (a.n % 2);
-      a.cd += dt;
-      a.wind = clamp01(a.cd / warn);
-      a.strike = Math.max(0, a.strike - dt * 5);
-      if (a.n >= volleys) { a.wind = 0; if (a.cd > 0.4) rest(a, sim); return; }
-      const angle = (i: number) => (i / (shards - 1) - 0.5) * F.fanArc * (shards / F.shards);
-      for (let i = 0; i < shards; i++) sim.fx.line(a.pos, rotateTangent(_d.copy(a.fwd), a.pos, angle(i)), 6.5, 0.45, a.wind, a.def.color);
-      if (a.cd < warn) return;
-      for (let i = 0; i < shards; i++) sim.shoot(a, rotateTangent(_d.copy(a.fwd), a.pos, angle(i)), 13, 20, F.shardDamage, 'shard', { scale: 1.5, radius: 0.32 });
-      sim.ctx.audio.play('enemy_shoot', { pos: a.pos, pitch: 1.4 });
-      a.n++; a.cd = 0; a.strike = 1;
-    },
-  },
+  fan: fan(F.fan, 'shard'),
   /** Swims under the ice, stops, warns, bursts out. a.n: 0 diving, 1 swimming, 2 warning, 3 out. */
   dive: {
     weight: 3,
@@ -242,7 +253,7 @@ const frost: Attacks = {
         vfx.explosion(a.pos, F.burstRadius, a.def.color);
         audio.play('explosion', { pos: a.pos });
         quake(sim.ctx, 0.45);
-        if (a.phase === 2) for (let i = 0; i < 14; i++) sim.shoot(a, rotateTangent(_d.copy(a.fwd), a.pos, (i / 14) * Math.PI * 2), 10, 15, F.shardDamage, 'shard', { scale: 1.5, radius: 0.32 });
+        if (a.phase === 2) for (let i = 0; i < 14; i++) sim.shoot(a, rotateTangent(_d.copy(a.fwd), a.pos, (i / 14) * Math.PI * 2), 10, 15, F.fan.damage, 'shard', { scale: 1.5, radius: 0.32 });
       } else { a.strike = 1 - clamp01(a.cd / 0.6); if (a.cd > 0.6) rest(a, sim); }
     },
   },
@@ -268,8 +279,32 @@ const frost: Attacks = {
   },
 };
 
+// ------------------------------------------------------------------ humbug
+const B = TUNE.boss_humbug;
+const humbug: Attacks = {
+  gifts: bombard(B.gifts, 'stolen'),
+  slam: slam(B.slam),
+  rush: rush(B.rush),
+  coal: fan(B.coal, 'coal'),
+  /** Opens the sack: goblins jump out, and presents that tick. */
+  sack: {
+    weight: 2.5,
+    start: (a, sim) => { sim.ctx.vfx.ring(a.pos, 4.5, a.def.color, 1); },
+    run(a, dt, sim) {
+      sim.stop(a, dt); sim.turn(a, a.toPlayer, dt);
+      a.wind = clamp01(clock(a) / B.sack.warn);
+      if (clock(a) < B.sack.warn) return;
+      const late = a.phase === 2;
+      for (let i = late ? B.sack.bombs2 : B.sack.bombs; i > 0; i--) sim.birth(a, B.sack.maxChildren, WAVES.addsAlive, 'present');
+      for (let i = late ? B.sack.births2 : B.sack.births; i > 0; i--) sim.birth(a, B.sack.maxChildren, WAVES.addsAlive);
+      rest(a, sim);
+    },
+  },
+};
+
 export const BOSS_BRAINS: Record<BossId, Brain> = {
   boss_hive: boss(hive, { rest: H.rest, contact: H.contact, keep: 4 }),
   boss_magma: boss(magma, { rest: M.rest, contact: M.contact, keep: 4 }),
   boss_frost: boss(frost, { rest: F.rest, contact: F.contact, keep: 7 }),
+  boss_humbug: boss(humbug, { rest: B.rest, contact: B.contact, keep: 4.5 }),
 };

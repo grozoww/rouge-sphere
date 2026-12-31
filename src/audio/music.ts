@@ -7,6 +7,7 @@ const DRUMS: Record<Drum, { length: number; level: number; play(s: Synth): void 
   hat: { length: 0.07, level: 0.14, play(s) { s.noise('highpass', 8500, 9500, 0.05, 1); } },
   tom: { length: 0.42, level: 0.42, play(s) { s.tone('sine', 165, 88, 0.32, 1, { glide: 0.14 }); s.noise('bandpass', 700, 400, 0.05, 0.35); } },
   wood: { length: 0.1, level: 0.22, play(s) { s.tone('sine', 880, 760, 0.06, 1, { fm: [1.6, 0.6] }); } },
+  sleigh: { length: 0.2, level: 0.15, play(s) { s.noise('highpass', 7200, 6800, 0.09, 0.8); for (const [f, v] of [[5230, 0.5], [6170, 0.4], [7340, 0.3]] as const) s.tone('sine', f, f * 0.995, 0.16, v, { fm: [1.41, 0.5] }); } },
   metal: { length: 0.8, level: 0.24, play(s) { s.tone('square', 211, 205, 0.55, 0.4, { fm: [1.483, 2.6] }); s.noise('bandpass', 3100, 1700, 0.18, 0.7, { q: 2 }); } },
 };
 /** Two-operator FM: modulator ratio, depth, seconds. */

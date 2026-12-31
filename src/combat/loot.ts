@@ -1,4 +1,4 @@
-import { RARITIES, WEAPON_IDS, type Ctx, type GearItem, type GearSlot, type LootSystem, type RewardChoice, type StatMod, type UpgradeDef, type WeaponId } from '../core/types';
+import { RARITIES, type Ctx, type GearItem, type GearSlot, type LootSystem, type RewardChoice, type StatMod, type UpgradeDef, type WeaponId } from '../core/types';
 import { Effects } from './effects';
 import type { EffectId } from './gearDefs';
 import { rollGearItem } from './gear';
@@ -7,7 +7,7 @@ import { rarityIndex, rollRarity } from './rarity';
 import { combat } from './state';
 import { computeStats } from './stats';
 import { LOOT } from './tuning';
-import { UPGRADE_BY_ID, UPGRADE_DEFS } from './upgradeDefs';
+import { UPGRADE_BY_ID, upgradesFor } from './upgradeDefs';
 import { MAX_WEAPON_LEVEL, USES_AREA, USES_HOMING, USES_PIERCE } from './weaponDefs';
 
 /** Everything in effects.ts that is scaled by the area stat. */
@@ -60,7 +60,9 @@ export function createLoot(ctx: Ctx): LootSystem {
       default: return true;
     }
   }
-  const weaponPool = () => WEAPON_IDS.filter((id) => (owned(id)?.level ?? 0) < MAX_WEAPON_LEVEL);
+  /** The cards of this planet: the same everywhere, but their texts name only weapons that can be found here. */
+  const cards = () => upgradesFor(ctx.world.planet.weapons);
+  const weaponPool = () => ctx.world.planet.weapons.filter((id) => (owned(id)?.level ?? 0) < MAX_WEAPON_LEVEL);
 
   function salvageValue(uid: number) {
     const i = bag.findIndex((g) => g.uid === uid);
@@ -76,13 +78,13 @@ export function createLoot(ctx: Ctx): LootSystem {
   const l: LootSystem = {
     scrap: 0,
     upgrades,
-    upgradeDefs: UPGRADE_DEFS,
+    get upgradeDefs() { return cards(); },
     equipped,
     bag,
     get rerollCost() { return Math.round((LOOT.rerollBase + LOOT.rerollPerWave * wavesCleared) * LOOT.rerollGrowth ** rerolls); },
 
     rollChoices(count = 3) {
-      const out: RewardChoice[] = [], left = UPGRADE_DEFS.filter((u) => stacks(u.id) < u.maxStacks), useful = left.filter((u) => helps(u.id)), dead = left.filter((u) => !helps(u.id)), guns = weaponPool();
+      const out: RewardChoice[] = [], left = cards().filter((u) => stacks(u.id) < u.maxStacks), useful = left.filter((u) => helps(u.id)), dead = left.filter((u) => !helps(u.id)), guns = weaponPool();
       const weapon = () => {
         const id = guns.splice(ctx.rng.int(0, guns.length - 1), 1)[0]!;
         out.push({ kind: 'weapon', weapon: id, rarity: rollRarity(ctx.rng, stats.luck), owned: owned(id) });

@@ -1,7 +1,7 @@
 """Blender --background --factory-startup --python tools/blender/build.py -- [names...]   (no names = all)"""
 import sys, os, random, time, traceback
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.dont_write_bytecode = True
-import lib, player, weapons, enemies, bosses, props, pickups
+import lib, player, weapons, enemies, bosses, props, pickups, holiday
 
 OUT = os.path.normpath(os.path.join(HERE, '../../public/models'))
 names = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []

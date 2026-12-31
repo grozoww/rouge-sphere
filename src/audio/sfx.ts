@@ -50,6 +50,27 @@ export const SFX: Record<SfxId, SfxDef> = {
   shoot_disc: { length: 0.42, level: 0.36, gap: 0.07, jitter: 0.05, play(s) {
     s.tone('triangle', 520, 1150, 0.3, 0.5, { fm: [1.5, 0.9] }); s.tone('sine', 1900, 2500, 0.34, 0.2, { fm: [2.76, 0.5] }); s.noise('bandpass', 1800, 4200, 0.16, 0.5, { q: 2 });
   } },
+  shoot_snowball: { length: 0.22, level: 0.36, gap: 0.05, jitter: 0.08, play(s) {
+    s.tone('sine', 170, 420, 0.07, 0.9); s.noise('lowpass', 2600, 700, 0.09, 0.9); s.noise('highpass', 5200, 3800, 0.05, 0.3, { at: 0.03 });
+  } },
+  shoot_icicle: { length: 0.42, level: 0.34, gap: 0.06, jitter: 0.06, play(s) {
+    s.tone('sine', 2300, 3100, 0.3, 0.4, { fm: [2.76, 0.7] }); s.tone('triangle', 1250, 620, 0.09, 0.7); s.noise('highpass', 6500, 5000, 0.05, 0.6);
+  } },
+  shoot_cane: { length: 0.44, level: 0.36, gap: 0.07, jitter: 0.05, play(s) {
+    for (let i = 0; i < 4; i++) s.noise('bandpass', 1500 + i * 350, 2600 + i * 350, 0.06, 0.6, { at: i * 0.075, attack: 0.02, q: 2 });
+    s.tone('triangle', 660, 990, 0.12, 0.6); s.tone('sine', 1320, 1320, 0.3, 0.25, { at: 0.05, fm: [2, 0.4] });
+  } },
+  shoot_gift: { length: 0.5, level: 0.5, gap: 0.08, jitter: 0.05, play(s) {
+    s.tone('sine', 220, 62, 0.2, 1); s.noise('lowpass', 1200, 300, 0.12, 0.8);
+    for (const [hz, at] of [[784, 0.06], [988, 0.12], [1175, 0.18]] as const) s.tone('triangle', hz, hz, 0.16, 0.3, { at });
+  } },
+  sleigh: { length: 0.75, level: 0.42, gap: 0.3, jitter: 0.03, vital: true, play(s) {
+    for (let i = 0; i < 4; i++) {
+      const at = i * 0.16, v = i % 2 ? 0.55 : 1;
+      s.noise('highpass', 7000, 6500, 0.07, 0.4 * v, { at });
+      for (const f of [4180, 5230, 6170]) s.tone('sine', f, f * 0.995, 0.2, 0.28 * v, { at, fm: [1.41, 0.5] });
+    }
+  } },
   hit: { length: 0.1, level: 0.24, gap: 0.045, jitter: 0.14, play(s) {
     s.tone('triangle', 420, 130, 0.06, 0.9); s.noise('bandpass', 2300, 900, 0.045, 0.8, { q: 1.2 });
   } },

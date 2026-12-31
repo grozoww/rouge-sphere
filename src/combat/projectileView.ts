@@ -1,5 +1,5 @@
 import {
-  AddEquation, BufferGeometry, Color, ConeGeometry, CustomBlending, CylinderGeometry, DoubleSide, Float32BufferAttribute, IcosahedronGeometry, InstancedMesh, Matrix4,
+  AddEquation, BoxGeometry, BufferGeometry, Color, ConeGeometry, CustomBlending, CylinderGeometry, DoubleSide, Float32BufferAttribute, IcosahedronGeometry, InstancedMesh, Matrix4,
   MeshBasicMaterial, OctahedronGeometry, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, TorusGeometry, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -10,16 +10,40 @@ type Look = NonNullable<ProjectileSpec['look']>;
 const CAPACITY = 1024;
 
 /** Flat faces with baked top light: the materials are unlit, without this every shape is a plain silhouette. */
-export function tint(g: BufferGeometry, shade: number): BufferGeometry {
+export function tint(g: BufferGeometry, shade: number | readonly [r: number, g: number, b: number]): BufferGeometry {
   const flat = g.index ? g.toNonIndexed() : g, n = flat.getAttribute('position').count, color = new Float32Array(n * 3);
   flat.computeVertexNormals();
   const normal = flat.getAttribute('normal');
-  for (let i = 0; i < n; i++) color.fill(shade * (0.72 + 0.28 * (normal.getY(i) * 0.8 + normal.getX(i) * 0.4)), i * 3, i * 3 + 3);
+  for (let i = 0; i < n; i++) {
+    const light = 0.72 + 0.28 * (normal.getY(i) * 0.8 + normal.getX(i) * 0.4);
+    for (let k = 0; k < 3; k++) color[i * 3 + k] = light * (typeof shade === 'number' ? shade : shade[k]!);
+  }
   flat.setAttribute('color', new Float32BufferAttribute(color, 3));
   flat.deleteAttribute('uv');
   return flat;
 }
 const merge = (...g: BufferGeometry[]) => mergeGeometries(g)!;
+
+// linear colours of the shapes that bring their own paint
+const RED = [0.72, 0.025, 0.04] as const, WHITE_PAINT = [0.94, 0.95, 1] as const, GOLD = [1, 0.55, 0.06] as const, PLUM = [0.2, 0.05, 0.36] as const, MOSS = [0.16, 0.5, 0.06] as const, COAL = [0.045, 0.04, 0.06] as const;
+const PAINTED: ReadonlySet<Look> = new Set<Look>(['snow', 'cane', 'gift', 'stolen', 'coal']);
+/** The glow lies on top of the shape, a full one would wash the paint out. */
+const PAINT_GLOW = 0.4;
+
+function box(paper: readonly [number, number, number], ribbon: readonly [number, number, number]): BufferGeometry {
+  return merge(
+    tint(new BoxGeometry(1.5, 1.3, 1.5), paper), tint(new BoxGeometry(1.58, 1.38, 0.34), ribbon), tint(new BoxGeometry(0.34, 1.38, 1.58), ribbon),
+    ...[-1, 1].map((side) => tint(new ConeGeometry(0.3, 0.62, 5).rotateZ(side * 1.1).translate(side * 0.3, 0.86, 0), ribbon)),
+  );
+}
+/** A J in red and white that lies flat, so it spins like a boomerang. */
+function cane(): BufferGeometry {
+  const HOOK = 0.45, THICK = 0.2, straight = 6, bend = 5, paint = (i: number) => (i % 2 ? WHITE_PAINT : RED);
+  return merge(
+    ...Array.from({ length: straight }, (_, i) => tint(new CylinderGeometry(THICK, THICK, 0.29, 6).rotateX(Math.PI / 2).translate(HOOK, 0, -1.1 + i * 0.29), paint(i))),
+    ...Array.from({ length: bend }, (_, i) => tint(new TorusGeometry(HOOK, THICK, 5, 2, (Math.PI * 1.05) / bend).rotateZ((i * Math.PI * 1.05) / bend).rotateX(Math.PI / 2).translate(0, 0, 0.5), paint(i + straight))),
+  );
+}
 
 /** All shapes face +Z and fit a unit radius. */
 const SHAPES: Record<Look, () => BufferGeometry> = {
@@ -39,8 +63,16 @@ const SHAPES: Record<Look, () => BufferGeometry> = {
   acid: () => tint(new IcosahedronGeometry(1, 1).scale(0.9, 0.9, 1.15), 1),
   shard: () => tint(new OctahedronGeometry(1, 0).scale(0.5, 0.35, 2), 1),
   fireball: () => tint(new IcosahedronGeometry(1, 0), 1),
+  snow: () => tint(new IcosahedronGeometry(1, 1), WHITE_PAINT),
+  icicle: () => merge(tint(new ConeGeometry(0.42, 3, 5).rotateX(Math.PI / 2).translate(0, 0, 0.5), 1), tint(new ConeGeometry(0.42, 0.7, 5).rotateX(-Math.PI / 2).translate(0, 0, -1.35), 0.7)),
+  cane,
+  gift: () => box(RED, GOLD),
+  stolen: () => box(PLUM, MOSS),
+  coal: () => tint(new IcosahedronGeometry(1, 0), COAL),
 };
-const TRAIL: Record<Look, number> = { bolt: 1, orb: 0.7, rocket: 2.2, flame: 0, disc: 0.9, acid: 0.8, shard: 0.9, fireball: 1.6 };
+const TRAIL: Record<Look, number> = { bolt: 1, orb: 0.7, rocket: 2.2, flame: 0, disc: 0.9, acid: 0.8, shard: 0.9, fireball: 1.6, snow: 0.8, icicle: 1.3, cane: 0.9, gift: 0.7, stolen: 0.7, coal: 1 };
+/** These point where they fly, all others tumble. */
+const STRAIGHT: ReadonlySet<Look> = new Set<Look>(['bolt', 'rocket', 'shard', 'icicle']);
 const LOOKS = Object.keys(SHAPES) as Look[];
 
 /** Soft light that also darkens what is behind it a little, so it stays visible on ice and snow. */
@@ -145,13 +177,14 @@ export class ProjectileView {
       const w = Math.max(0.12, size * 0.85);
       this.put(this.trail, w, 1, len, _base);
     }
-    this.put(this.glow, size * (flame ? 1.8 : 2.6) + (flame ? 0 : 0.15), 1, 1, _c.copy(_base).multiplyScalar(p.glow));
+    this.put(this.glow, size * (flame ? 1.8 : 2.6) + (flame ? 0 : 0.15), 1, 1, _c.copy(_base).multiplyScalar(PAINTED.has(p.look) ? p.glow * PAINT_GLOW : p.glow));
 
-    if (p.look === 'disc') spin(p.age * 22);
-    else if (p.look !== 'bolt' && p.look !== 'rocket' && p.look !== 'shard') spin(p.age * 5 + p.seed * 6);
+    if (p.look === 'disc' || p.look === 'cane') spin(p.age * 22);
+    else if (!STRAIGHT.has(p.look)) spin(p.age * 5 + p.seed * 6);
     // player shots have a white-hot heart, enemy shots keep their full colour: easy to tell apart
     _c.copy(_base);
-    if (p.player && !flame) _c.lerp(WHITE, p.look === 'rocket' ? 0.2 : 0.6);
+    if (PAINTED.has(p.look)) _c.copy(WHITE);
+    else if (p.player && !flame) _c.lerp(WHITE, p.look === 'rocket' ? 0.2 : 0.6);
     this.put(this.cores[p.look], size, size, size, _c);
   }
 

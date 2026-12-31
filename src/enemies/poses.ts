@@ -10,7 +10,9 @@ const squash = (p: Pose, y: number) => { p.sy = y; p.sx = p.sz = 1 / Math.sqrt(y
 const { sin, cos, abs, max, min, PI } = Math;
 
 /** Radians of leg cycle per metre walked. */
-const STRIDE: Partial<Record<Actor['type'], number>> = { grub: 7, spitter: 3.6, brute: 2, dasher: 3.4, bomber: 4.6, shielder: 3, broodmother: 2.6, boss_hive: 1.3, boss_magma: 1.2 };
+const STRIDE: Partial<Record<Actor['type'], number>> = { grub: 7, spitter: 3.6, brute: 2, dasher: 3.4, bomber: 4.6, shielder: 3, broodmother: 2.6, boss_hive: 1.3, boss_magma: 1.2, goblin: 5.5, snowman: 3, present: 5.5, yulecat: 2.6, krampus: 2.4, icegolem: 1.9, boss_humbug: 1.25 };
+/** Both fists go up, then smash down. */
+const SMASHES: Partial<Record<Actor['type'], readonly string[]>> = { brute: ['wind', 'recover'], icegolem: ['wind', 'recover'], boss_magma: ['slam', 'bombs', 'roar'], boss_humbug: ['slam', 'gifts', 'roar', 'sack'] };
 const cycle = (a: Actor) => a.walk * (STRIDE[a.type] ?? 3);
 /** 0 standing, 1 at full speed. */
 const pacing = (a: Actor) => min(1, a.vel.length() / (a.def.speed * 0.7));
@@ -62,6 +64,38 @@ export function poseRoot(a: Actor, time: number, p: Pose) {
       p.y = abs(sin(c)) * 0.12 * go; p.rz = sin(c) * 0.05 * go;
       p.rx = a.state === 'slam' ? -0.22 * a.wind + 0.4 * a.strike : a.state === 'fire' ? 0.18 * a.strike - 0.15 * a.wind : -0.1 * a.wind;
       break;
+    case 'goblin':
+      p.y = abs(sin(c)) * 0.12 * go; p.rz = sin(c) * 0.12 * go; p.rx = 0.12 * go - 0.35 * a.wind + 0.5 * a.strike; p.z = 0.3 * a.strike;
+      break;
+    case 'snowman':
+      // no legs: it hops along, a little squashed at every landing
+      squash(p, 1 - 0.07 * abs(cos(c)) * go - 0.1 * a.wind + 0.08 * a.strike);
+      p.y = abs(sin(c)) * 0.22 * go; p.rz = sin(c) * 0.06 * go; p.rx = -0.2 * a.wind + 0.25 * a.strike;
+      break;
+    case 'present':
+      if (a.n === 0) { p.rz = max(0, sin(time * 1.4 + a.seed * 9) - 0.93) * sin(time * 40) * 1.4; break; }
+      p.y = abs(sin(c)) * 0.28 * go + 0.4 * a.strike; p.rz = sin(c) * 0.14 * go; p.rx = 0.12 * go;
+      break;
+    case 'yulecat':
+      if (a.state === 'air') { p.rx = (a.t / 0.65 - 0.5) * 1.2; p.sz = 1.12; break; }
+      p.y = abs(sin(c)) * 0.09 * go - 0.22 * a.wind; p.rx = 0.12 * a.wind;
+      if (a.wind > 0 && a.state === 'crouch') p.ry = sin(time * 22) * 0.05 * a.wind;
+      break;
+    case 'wraith':
+      p.y = idle * 0.16 + 0.15 * a.wind; p.rx = 0.22 * go - 0.2 * a.wind + 0.3 * a.strike; p.rz = sin(time * 1.5 + a.seed * 5) * 0.1;
+      break;
+    case 'krampus':
+      if (a.state === 'stun') { p.rz = sin(time * 14) * 0.1; p.rx = 0.2; break; }
+      p.y = abs(sin(c)) * 0.1 * go; p.z = -0.4 * a.wind; p.rx = 0.12 * go + 0.3 * a.wind + 0.45 * a.strike; p.rz = sin(c) * 0.05 * go;
+      if (a.wind > 0) p.x = sin(time * 55) * 0.035 * a.wind;
+      break;
+    case 'icegolem':
+      p.y = abs(sin(c)) * 0.1 * go; p.rz = sin(c) * 0.07 * go; p.rx = -0.2 * a.wind + 0.4 * a.strike;
+      break;
+    case 'boss_humbug':
+      p.y = abs(sin(c)) * 0.16 * go; p.rz = sin(c) * 0.06 * go;
+      p.rx = a.state === 'rush' ? 0.5 * a.strike - 0.2 * a.wind : a.state === 'slam' ? -0.22 * a.wind + 0.4 * a.strike : a.state === 'sack' ? 0.3 * a.wind : -0.1 * a.wind + 0.15 * a.strike;
+      break;
     case 'boss_frost':
       p.y = 0.25 + idle * 0.15; p.rx = a.state === 'dive' ? 0.7 * a.wind - 0.35 * a.strike : -0.15 * a.wind + 0.15 * a.strike;
       break;
@@ -77,15 +111,21 @@ export function posePart(a: Actor, part: string, side: number, time: number, p: 
       if (a.type === 'hopper') { p.rx = a.state === 'air' || a.height > 0 ? 0.9 : -0.3 * a.wind; p.sy = a.state === 'air' ? 1.25 : 1; break; }
       p.rx = swing * side * 0.75; p.y = max(0, cos(c) * side) * 0.1 * go * a.def.height * 0.5;
       break;
-    case 'leg_fl': case 'leg_br': gallop(a, c, go, p); break;
-    case 'leg_fr': case 'leg_bl': gallop(a, c + PI, go, p); break;
+    case 'leg_fl': case 'leg_br': case 'leg_fr': case 'leg_bl':
+      // in a leap the front legs reach out and the back legs trail behind
+      if (a.state === 'air') p.rx = (part[4] === 'f' ? -1 : 1) * 0.9 * a.strike;
+      else gallop(a, part === 'leg_fl' || part === 'leg_br' ? c : c + PI, go, p);
+      break;
     case 'arm_l': case 'arm_r':
-      if (a.type === 'brute' || a.type === 'boss_magma' && (a.state === 'slam' || a.state === 'bombs' || a.state === 'roar')) {
-        // both fists go up, then smash down
+      if (SMASHES[a.type]?.includes(a.state)) {
         p.rx = -swing * side * 0.5 - 2.5 * a.wind * (a.strike > 0 ? 0 : 1) - 0.6 * a.strike;
         p.rz = side * 0.25 * a.wind;
-      } else if (a.type === 'boss_magma') p.rx = -swing * side * 0.4 - 1.35 * max(a.wind, a.strike);
+      } else if (a.type === 'boss_magma' || a.type === 'boss_humbug') p.rx = -swing * side * 0.4 - 1.35 * max(a.wind, a.strike);
       else if (a.type === 'boss_hive') { p.rx = -swing * side * 0.5 + 0.6 * a.strike; p.rz = side * (0.5 * a.wind + 0.05 * idle); }
+      else if (a.type === 'snowman') { p.rz = side * 0.08 * idle; p.rx = side > 0 === (a.n % 2 === 0) ? -2 * a.wind + 0.9 * a.strike : 0.15 * idle; }
+      else if (a.type === 'wraith') { p.rx = -1.1 * a.wind + 0.35 * a.strike + 0.12 * idle; p.rz = side * (0.12 + 0.5 * a.wind); }
+      else if (a.type === 'krampus') { p.rx = -swing * side * 0.6 - 0.5 * a.wind + 0.9 * a.strike; p.rz = side * (0.1 + 0.6 * a.wind); }
+      else if (a.type === 'goblin') { p.rx = -swing * side * 0.7 - 1.6 * a.wind + 0.3 * a.strike; p.rz = side * 0.1; }
       else p.rx = a.state === 'air' ? -1.2 : -swing * side * 0.3 - 0.3 * a.wind;
       break;
     case 'head':
@@ -108,9 +148,11 @@ export function posePart(a: Actor, part: string, side: number, time: number, p: 
       scale(p, 1 + 0.04 * idle + (a.type === 'spitter' ? 0.4 : 0.24) * a.wind - 0.15 * a.strike);
       break;
     case 'body':
-      if (a.type === 'bomber') scale(p, 1 + 0.05 * idle + 0.45 * a.wind + (a.wind > 0 ? 0.06 * sin(a.t * a.t * 90) : 0));
+      if (a.type === 'bomber' || a.type === 'present' && a.wind > 0) scale(p, 1 + 0.05 * idle + 0.45 * a.wind + (a.wind > 0 ? 0.06 * sin(a.t * a.t * 90) : 0));
       else if (a.type === 'floater') squash(p, 1 + 0.06 * idle - 0.12 * a.wind);
       break;
+    case 'lid': p.rx = a.n === 0 ? 0 : -0.12 - 0.3 * abs(sin(c)) * go - 0.9 * a.strike - (a.wind > 0 ? 0.25 + 0.2 * sin(a.t * 45) : 0); break;
+    case 'tail': p.ry = 0.35 * sin(time * 2.6 + a.seed * 8) + (a.state === 'crouch' ? 0.5 * sin(time * 14) : 0); p.rx = a.state === 'air' ? 0.5 : 0.08 * idle; break;
     case 'fuse': p.rz = sin(time * 6 + a.seed * 5) * 0.15; p.sy = 1 - 0.8 * a.wind; break;
     case 'shield':
       // raised in front, pulled back for the bash, thrown aside while recovering

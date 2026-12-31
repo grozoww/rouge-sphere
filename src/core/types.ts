@@ -12,17 +12,18 @@ import type { CameraRig } from './camera';
 import type { Rng } from './rng';
 
 // ---------------------------------------------------------------- ids
-export const PLANET_IDS = ['mossara', 'cindral', 'glacius'] as const;
+export const PLANET_IDS = ['mossara', 'cindral', 'glacius', 'yulheim'] as const;
 export type PlanetId = (typeof PLANET_IDS)[number];
 
 export const ENEMY_IDS = [
   'grub', 'spitter', 'hopper', 'brute', 'dasher', 'bomber', 'shielder', 'burrower', 'broodmother', 'floater',
+  'goblin', 'snowman', 'present', 'yulecat', 'wraith', 'krampus', 'icegolem',
 ] as const;
-export const BOSS_IDS = ['boss_hive', 'boss_magma', 'boss_frost'] as const;
+export const BOSS_IDS = ['boss_hive', 'boss_magma', 'boss_frost', 'boss_humbug'] as const;
 export type BossId = (typeof BOSS_IDS)[number];
 export type EnemyId = (typeof ENEMY_IDS)[number] | BossId;
 
-export const WEAPON_IDS = ['blaster', 'scatter', 'pulse', 'rail', 'arc', 'launcher', 'flamer', 'disc'] as const;
+export const WEAPON_IDS = ['blaster', 'scatter', 'pulse', 'rail', 'arc', 'launcher', 'flamer', 'disc', 'snowball', 'icicle', 'cane', 'gift'] as const;
 export type WeaponId = (typeof WEAPON_IDS)[number];
 
 export const RARITIES = ['common', 'rare', 'epic', 'legendary'] as const;
@@ -48,6 +49,14 @@ export interface PlanetDef {
   difficulty: number;
   /** Enemy types allowed on this planet, roughly easy -> hard. */
   roster: EnemyId[];
+  /** The cheap type that makes the crowd. Broodmothers and bosses give birth to it. */
+  swarm: EnemyId;
+  /** Weapons that can be found here. The first one is in the hands at the start. */
+  weapons: readonly WeaponId[];
+  /** Model of the players. */
+  hero: 'player' | 'player_elf';
+  /** Stands apart from the campaign, open only in winter, with a sleigh in the sky. */
+  holiday?: boolean;
   /** Accent colour for UI and light. */
   color: string;
 }
@@ -196,7 +205,7 @@ export interface ProjectileSpec {
   knockback?: number;
   color?: string;
   /** visual hint */
-  look?: 'bolt' | 'orb' | 'rocket' | 'flame' | 'disc' | 'acid' | 'shard' | 'fireball';
+  look?: 'bolt' | 'orb' | 'rocket' | 'flame' | 'disc' | 'acid' | 'shard' | 'fireball' | 'snow' | 'icicle' | 'cane' | 'gift' | 'stolen' | 'coal';
   scale?: number;
 }
 export interface ProjectileSystem extends System {
@@ -336,6 +345,7 @@ export interface VfxSystem extends System {
 
 export type SfxId =
   | 'shoot_blaster' | 'shoot_scatter' | 'shoot_pulse' | 'shoot_rail' | 'shoot_arc' | 'shoot_launcher' | 'shoot_flamer' | 'shoot_disc'
+  | 'shoot_snowball' | 'shoot_icicle' | 'shoot_cane' | 'shoot_gift' | 'sleigh'
   | 'hit' | 'crit' | 'explosion' | 'enemy_die' | 'enemy_shoot' | 'player_hurt' | 'player_die' | 'dash' | 'pickup' | 'chest'
   | 'boss_roar' | 'wave_start' | 'wave_clear' | 'ui_hover' | 'ui_click' | 'ui_pick' | 'equip' | 'telegraph';
 export interface AudioSystem extends System {
@@ -378,7 +388,7 @@ export interface GameFlow {
   readonly state: GameState;
   readonly planet: PlanetDef;
   readonly run: RunStats;
-  /** Planets the player may start from. Saved in localStorage. */
+  /** Planets the player may start from. The campaign part is saved in localStorage, the holiday planet follows the calendar. */
   readonly unlocked: readonly PlanetId[];
   /** Fresh run on a planet. `party`: one device per player; without it the last party plays again. */
   startRun(planet: PlanetId, party?: readonly SeatDevice[]): void;

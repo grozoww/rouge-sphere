@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { PLANETS, PLANET_ORDER } from '../core/planets';
+import { PLANETS, PLANET_ORDER, seasonalPlanets } from '../core/planets';
 import type { PlanetId } from '../core/types';
 import { planetDisc, wordmark } from './art';
 import { button, classSink, h, textSink, type Screen, type Shell } from './dom';
@@ -23,12 +23,13 @@ export function createMenu(shell: Shell, setAccent: (id: PlanetId) => void): Men
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const eye = new Vector3(), side = new Vector3(), look = new Vector3();
 
-  const tabs = PLANET_ORDER.map((id) => {
+  const tabs = [...PLANET_ORDER, ...seasonalPlanets(new Date())].map((id) => {
     const status = h('span', 'pick-status');
     const b = button(`planet-${id}`, [
       h('span', 'pick-disc', planetDisc(id), icon('lock', 'pick-lock')),
       h('span', 'pick-text', h('strong', '', PLANETS[id].name), status),
-    ], () => select(id), { cls: 'pick cut' });
+    ], () => select(id), { cls: `pick cut ${PLANETS[id].holiday ? 'holiday' : ''}` });
+    b.style.setProperty('--p', PLANETS[id].color);
     return { id, b, setStatus: textSink(status) };
   });
   const tagline = h('h2', 'menu-tagline'), about = h('p', 'menu-about'), facts = h('p', 'menu-facts');
@@ -61,7 +62,7 @@ export function createMenu(shell: Shell, setAccent: (id: PlanetId) => void): Men
       const free = unlocked.includes(t.id), before = PLANET_ORDER[PLANET_ORDER.indexOf(t.id) - 1];
       t.b.classList.toggle('locked', !free);
       t.b.setAttribute('aria-pressed', String(t.id === selected));
-      t.setStatus(free || !before ? `${PLANETS[t.id].waves} waves` : `Clear ${PLANETS[before].name}`);
+      t.setStatus(PLANETS[t.id].holiday ? 'Until March 1' : free || !before ? `${PLANETS[t.id].waves} waves` : `Clear ${PLANETS[before].name}`);
     }
     tagline.textContent = d.tagline;
     about.textContent = d.description;
@@ -94,6 +95,8 @@ export function createMenu(shell: Shell, setAccent: (id: PlanetId) => void): Men
         ctx.world.load(PLANETS[selected]);
         // the suit stays on the ground of the new, bigger or smaller planet
         ctx.player.pos.setLength(PLANETS[selected].radius);
+        // ...with a gun from there
+        ctx.weapons.reset?.();
       }
       orbit(dt);
     },

@@ -1,6 +1,7 @@
 import { Vector3 } from 'three';
 import { describe, expect, test } from 'vitest';
-import { PLANETS, PLANET_ORDER } from '../src/core/planets';
+import { PLANETS } from '../src/core/planets';
+import { PLANET_IDS } from '../src/core/types';
 import { Rng } from '../src/core/rng';
 import { anyTangent, directionTo, moveOnSphere, pointAt, randomAround, randomOnSphere, rotateTangent, surfaceDistance } from '../src/core/sphere';
 import { ObstacleGrid } from '../src/world/collision';
@@ -11,7 +12,7 @@ const SEEDS = [1, 2, 3, 77, 4242];
 /** At least as wide as the real models, so the tests cover the tight case. */
 const FOOT = [1.05, 0.9, 1.05, 1.0];
 
-describe.each(PLANET_ORDER)('%s', (id) => {
+describe.each(PLANET_IDS)('%s', (id) => {
   const R = PLANETS[id].radius, theme = THEMES[id], start = new Vector3(0, R, 0);
   const layouts = SEEDS.map((s) => makeLayout(s, theme, R, FOOT));
 

@@ -71,6 +71,32 @@ const SURF: Record<PlanetId, string> = {
       height = snow * (.07 + drift * .10 + fine * .02 + ripple * .02) - line * (1. - snow) * .02 + (1. - snow) * (sheet.y - .5) * .015;
       rough = mix(.40 + .2 * fine, .96, snow);
     }`,
+  yulheim: /* glsl */`
+    // two rails of a sleigh along a great circle that wanders a little
+    float track(vec3 p, vec3 n, float seed) {
+      float x = dot(p, normalize(n)) + (vnoise(p * .12 + seed) - .5) * 7.;
+      return smoothstep(.10, .05, abs(abs(x) - .46)) * smoothstep(.30, .44, vnoise(p * .22 + seed + 40.));
+    }
+    void surf(vec3 p, out vec3 col, out float height, out float glow, out float rough) {
+      vec3 q = p + 2.4 * (vec3(vnoise(p * .24), vnoise(p * .24 + 9.), vnoise(p * .24 + 21.)) - .5);
+      float fine = fbm(p * 2.2), drift = fbm(vec3(q.x, q.y * 1.8, q.z) * .24), big = fbm(q * .12 + 7.);
+      float ripple = sin(q.y * 4.6 + 5. * vnoise(q * .5) + q.x * 1.5) * .5 + .5;
+      vec3 shade = mix(vec3(.330, .400, .620), vec3(.640, .680, .780), smoothstep(.30, .66, drift));
+      shade = mix(shade, vec3(.720, .650, .690), smoothstep(.52, .70, big) * .45);
+      col = shade * (.80 + .30 * fine + .10 * ripple);
+      // wind has swept a few places down to old blue ice
+      float bare = smoothstep(.60, .64, fbm(q * .19 + 60.) + (fine - .5) * .08);
+      vec3 sheet = voronoi(q * .55 + 3.);
+      float line = 1. - smoothstep(.006, .035, sheet.x);
+      col = mix(col, vec3(.050, .110, .210) * (.8 + .5 * sheet.y) + vec3(.12, .18, .24) * line, bare * .85);
+      float rail = max(track(p, vec3(.3, 1., .2), 3.), max(track(p, vec3(1., .2, -.4), 17.), track(p, vec3(-.3, .3, 1.), 29.))) * (1. - bare);
+      col *= 1. - .42 * rail;
+      float spark = smoothstep(.10, .04, voronoi(p * 3.1 + 11.).z) * step(.86, vnoise(p * 7.));
+      col += spark * .25;
+      glow = 0.;
+      height = (1. - bare) * (.08 + drift * .13 + fine * .03 + ripple * .025) - rail * .05;
+      rough = mix(.95, .42, bare);
+    }`,
 };
 
 const POOL_LOOK: Record<PlanetId, string> = {
@@ -101,6 +127,21 @@ const POOL_LOOK: Record<PlanetId, string> = {
     float plate = smoothstep(.06, .30, cr);
     col = mix(uPoolMid * (1.05 + .35 * pulse), uPoolDeep, plate * (.62 + .3 * deepn)) + uPoolHot * mist * mist * .30;
     col += uPoolHot * (1. - smoothstep(.0, .07, cr)) * (.35 + .65 * pulse);`,
+  yulheim: /* glsl */`
+    // hot cocoa: cream swirls, bubbles and marshmallows that drift around
+    float a0 = length(mid) * .9 - uTime * .25; vec2 turn = mat2(cos(a0), -sin(a0), sin(a0), cos(a0)) * mid + pool.x * 13.7;
+    float swirl = vnoise(vec3(turn * .7, uTime * .08)) * .6 + vnoise(vec3(turn * 1.9 + 4., uTime * .12)) * .4;
+    col = mix(uPoolDeep, uPoolMid, smoothstep(.25, .7, swirl));
+    col = mix(col, uPoolHot * .62, smoothstep(.63, .70, swirl) * .7);
+    vec2 drift = vec2(uTime * .05, sin(uTime * .3) * .1), g = uv * .75 + drift, id = floor(g); vec3 h = hash33(vec3(id, 5.));
+    // they melt before they reach the rim
+    float melt = smoothstep(pool.y * .78, pool.y * .55, length((id + .3 + .4 * h.xy - drift) / .75 - pool.x * 13.7));
+    if (h.z > .35 && melt > .05) {
+      vec2 m = (fract(g) - .3 - .4 * h.xy) / melt; float t = h.x * 6. + uTime * .3 * (h.y - .5); m = mat2(cos(t), -sin(t), sin(t), cos(t)) * m;
+      float box = length(max(abs(m) - .07, 0.)) - .05;
+      col = mix(col, uPoolDeep * .5, smoothstep(.07, .0, box - .03) * .7);
+      col = mix(col, vec3(.95, .86, .84) * (.85 + .15 * smoothstep(.05, -.05, m.y)), smoothstep(.02, .0, box));
+    }`,
 };
 
 const c = (hex: string) => new Color(hex);
@@ -161,23 +202,25 @@ export class Ground {
           uniform vec3 uVein, uPoolDeep, uPoolMid, uPoolHot, uScorch, uRim, uPoolA;
           uniform vec4 uPools[${MAX_POOLS}], uPoolT[${MAX_POOLS}]; uniform vec3 uPoolP[${MAX_POOLS}];
           ${NOISE}
-          // signed distance to the nearest pool edge in metres (negative inside); uv = metres from its centre
-          float poolField(vec3 d, out vec2 uv) {
-            float best = 9.; uv = vec2(0.);
+          // signed distance to the nearest pool edge in metres (negative inside); mid = metres from its centre, pool = its number and radius
+          float poolField(vec3 d, out vec2 mid, out vec2 pool) {
+            float best = 9.; mid = pool = vec2(0.);
             for (int i = 0; i < ${MAX_POOLS}; i++) {
               float ca = dot(d, uPools[i].xyz);
               if (ca < uPoolT[i].w) continue;
               vec3 t2 = cross(uPools[i].xyz, uPoolT[i].xyz); vec2 q = vec2(dot(d, uPoolT[i].xyz), dot(d, t2));
               float a = atan(q.y, q.x), along = acos(min(ca, 1.)) * uPlanetR; vec3 ph = uPoolP[i];
               float edge = uPools[i].w * (1. + uPoolA.x * sin(2. * a + ph.x) + uPoolA.y * sin(3. * a + ph.y) + uPoolA.z * sin(5. * a + ph.z));
-              if (along - edge < best) { best = along - edge; uv = normalize(q + 1e-6) * along + float(i) * 13.7; }
+              if (along - edge < best) { best = along - edge; mid = normalize(q + 1e-6) * along; pool = vec2(float(i), uPools[i].w); }
             }
             return best;
           }`)
         .replace('#include <map_fragment>', /* glsl */`
           vec3 gDir = normalize(vGround);
           vec4 gCol = textureCube(uColorMap, gDir), gRel = textureCube(uReliefMap, gDir);
-          vec2 uv; float s = poolField(gDir, uv);
+          vec2 mid, pool; float s = poolField(gDir, mid, pool);
+          // every pool shows another part of the pattern
+          vec2 uv = mid + pool.x * 13.7;
           float inPool = smoothstep(.03, -.03, s);
           diffuseColor.rgb = gCol.rgb * gCol.rgb * (.86 + .28 * vnoise(vGround * 5.5));
           diffuseColor.rgb = mix(diffuseColor.rgb, uScorch, smoothstep(.9, .0, s) * .8);

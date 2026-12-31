@@ -37,6 +37,7 @@ const SURFACE: Record<PlanetId, string> = {
   mossara: '<circle cx="22" cy="24" r="9"/><circle cx="41" cy="17" r="5"/><circle cx="42" cy="40" r="11"/><circle cx="19" cy="46" r="6"/><circle cx="30" cy="35" r="3"/>',
   cindral: '<path d="M4 26l12 5 7-9 10 7 8-14 5 3-8 17 10 6 14-6v6l-15 6-6 13-6-2 5-14-9-5-9 8-13-6-7-6z"/>',
   glacius: '<path d="M14 12l12 16-15 6zM34 6l5 20 13-6zM30 33l16 4-10 19zM16 42l10 4-3 13z"/>',
+  yulheim: '<path d="M32 8l8 12h-4l7 10h-4l8 12H35v9h-6v-9H17l8-12h-4l7-10h-4z"/><circle cx="13" cy="20" r="2.5"/><circle cx="51" cy="16" r="3"/><circle cx="52" cy="46" r="2.500"/><circle cx="12" cy="44" r="3"/>',
 };
 export function planetDisc(id: PlanetId, cls = ''): SVGElement {
   const clip = `disc-${id}-${Math.random().toString(36).slice(2, 7)}`;

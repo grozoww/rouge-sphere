@@ -1,7 +1,7 @@
 import type { PlanetId } from '../core/types';
 
 export type TrackId = 'menu' | PlanetId | 'boss';
-export type Drum = 'kick' | 'snare' | 'hat' | 'tom' | 'wood' | 'metal';
+export type Drum = 'kick' | 'snare' | 'hat' | 'tom' | 'wood' | 'metal' | 'sleigh';
 export type Voice = 'bell' | 'pluck' | 'glass' | 'reed';
 
 /** Patterns are 16ths: '.' = rest, 'x' = hit, 'o' = soft hit, '5' / '8' = fifth / octave of the chord. */
@@ -57,6 +57,14 @@ export const TRACKS: Record<TrackId, TrackDef> = {
     arp: { voice: 'glass', octave: 2, level: 0.075, chance: 0.75, pattern: 'x.x.x.xxx.x.x.x.' },
     lead: { voice: 'bell', octave: 2, level: 0.06, density: 0.2 },
     drums: { kick: 'x.......x.o.....', snare: '....o.......x...', wood: '..o...o...o..o..', hat: 'o.o.o.o.o.o.o.o.' }, fill: 'wood',
+  },
+  yulheim: {
+    bpm: 116, root: 43, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 5, 3, 4, 0, 2, 1, 4], level: 0.6, reverb: 0.42, swing: 0.2, calmBeat: 0.5,
+    pad: { wave: 'triangle', octave: 1, cutoff: 1250, level: 0.3, seventh: true },
+    bass: { wave: 'triangle', octave: -1, cutoff: 560, bite: 1.5, level: 0.42, hold: 2.2, pattern: 'x...5...x...5.8.' },
+    arp: { voice: 'bell', octave: 2, level: 0.055, chance: 0.8, pattern: 'x..xx.x.x..xx.x.' },
+    lead: { voice: 'glass', octave: 2, level: 0.06, density: 0.34 },
+    drums: { kick: 'x.......x.....o.', sleigh: 'x.o.x.o.x.o.x.oo', wood: '....x..o....x.o.', snare: '............o...' }, fill: 'tom',
   },
   boss: {
     bpm: 146, root: 36, scale: [0, 1, 4, 5, 7, 8, 10], chords: [0, 0, 1, 1, 0, 0, 5, 6], level: 0.6, reverb: 0.16, swing: 0, calmBeat: 1,

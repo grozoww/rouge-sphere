@@ -89,4 +89,24 @@ export const THEMES: Record<PlanetId, Theme> = {
     ambient: { color: '#e8f4ff', color2: '#a8d0ff', count: 2600, size: 0.1, rise: -1.3, wind: 1.6, wobble: 0.5, additive: false, twinkle: 0.15 },
     dust: '#b8d0e4',
   },
+  yulheim: {
+    layout: { areaPerProp: 82, propWeights: [5, 0.8, 1.3, 1.1], scale: [0.85, 1.4], pools: [6, 8], poolRadius: [1.9, 3], poolShape: [0.12, 0.08, 0.05] },
+    light: { sun: '#ffe0c4', sunIntensity: 2.3, sky: '#a8c0f4', ground: '#40406e', hemiIntensity: 1.15, rim: '#ff8fb0', rimIntensity: 1.3 },
+    fog: { color: '#3c3f7c', strength: 0.6 },
+    sky: { deep: '#070a26', nebulaA: '#22307e', nebulaB: '#7a3a78', atmosphere: '#ffa8c4', atmosphereHeight: 2.6, aurora: 1 },
+    moons: [
+      { color: '#fff2d8', dark: '#5a5078', size: 48 }, { color: '#e07a7a', dark: '#4a1c34', size: 16, ring: '#ffe0c8' },
+      { color: '#a8c0f0', dark: '#28305c', size: 24 }, { color: '#8fd8b8', dark: '#1c4048', size: 11 },
+      { color: '#d8b0e0', dark: '#40285c', size: 19 }, { color: '#f0c890', dark: '#503048', size: 30 },
+    ],
+    glow: { vein: '#ffc86a', poolDeep: '#2a0f06', poolMid: '#7a3a18', poolHot: '#ffd9a0', scorch: '#4a2a1c' },
+    clutter: [
+      { kind: 'mound', count: 1500, colors: ['#d4deee', '#c6d4ea', '#e0e8f4'], scale: [0.4, 1.5], clump: 0.6 },
+      { kind: 'tuft', count: 1100, colors: ['#8a7a5c', '#9c8258', '#6c6a5a'], scale: [0.4, 0.8], clump: 0.9 },
+      { kind: 'pebble', count: 320, colors: ['#6a7088', '#585c78', '#7c8298'], scale: [0.5, 1.4], clump: 0.6 },
+      { kind: 'cap', count: 260, colors: ['#ff4a4a', '#ffc23a', '#3ad0ff', '#4ae878'], scale: [0.35, 0.6], glow: '#ffffff', clump: 0.9 },
+    ],
+    ambient: { color: '#ffffff', color2: '#cfdcff', count: 2400, size: 0.11, rise: -1, wind: 0.9, wobble: 0.8, additive: false, twinkle: 0.1 },
+    dust: '#dfe8f6',
+  },
 };

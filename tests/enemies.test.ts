@@ -181,11 +181,11 @@ describe('behaviour', () => {
     g.ctx.enemies.list.filter((e) => e.type === 'grub').forEach((e) => g.ctx.enemies.damage(e, 1e3));
     expect(m.children).toBe(0);
   });
-  test('bosses enter phase 2 and use all three attacks', () => {
+  test('bosses enter phase 2 and use all of their attacks', () => {
     for (const type of BOSS_IDS) {
       const g = makeGame('mossara', 9), b = ready(g.ctx.enemies.spawn(type, pointAt(g.player.pos, new Vector3(1, 0, 0), 9, g.def.radius))), used = new Set<string>();
       g.step(60, () => { if (b.lastAttack) used.add(b.lastAttack); });
-      expect(used.size, type).toBe(3);
+      expect(used.size, type).toBe(type === 'boss_humbug' ? 5 : 3);
       expect(b.phase).toBe(1);
       while (!g.ctx.enemies.damage(b, b.maxHp * 0.6)) g.step(0.1);
       g.step(12);
@@ -261,7 +261,7 @@ describe('behaviour', () => {
       expect(rushes).toHaveLength(phase);
       rushes.forEach((r, i) => expect(r - locks[i]!, `phase ${phase}`).toBeGreaterThan(0.42));
       // worst case: dashed at the very end of the first rush
-      if (phase === 2) expect(locks[1]! - (rushes[0]! + TUNE.boss_hive.chargeLength / TUNE.boss_hive.chargeSpeed / 1.2)).toBeGreaterThan(2.45);
+      if (phase === 2) expect(locks[1]! - (rushes[0]! + TUNE.boss_hive.rush.length / TUNE.boss_hive.rush.speed / 1.2)).toBeGreaterThan(2.45);
     }
   });
   test('emerging takes a moment before the first move', () => {

@@ -1,9 +1,9 @@
-import { PLANETS, PLANET_ORDER } from '../core/planets';
+import { PLANETS, planetAfter } from '../core/planets';
 import type { PlanetDef, RunStats } from '../core/types';
 import { planetDisc } from './art';
 import { button, h, type Screen, type Shell } from './dom';
 import { formatBig, formatTime } from './format';
-import { ENEMY_NAME } from './names';
+import { ENEMY_NAME, theBoss } from './names';
 import { playerTag } from './pane';
 
 /** Late clicks and Space presses from the fight must not close the screen. */
@@ -42,20 +42,20 @@ export function createResults(shell: Shell): Screen {
     const retry = (label: string) => button('retry', label, guarded(() => g.startRun(g.planet.id)), { cls: 'primary cut big', autofocus: true });
     let title: string, line: string, extra: Node | null = null, heading: Node | null = null, actions: Node[];
     if (state === 'planetclear') {
-      const next = PLANETS[PLANET_ORDER[PLANET_ORDER.indexOf(g.planet.id) + 1] ?? g.planet.id];
+      const next = PLANETS[planetAfter(g.planet.id) ?? g.planet.id];
       title = `${g.planet.name} cleared`;
-      line = `The ${ENEMY_NAME[g.planet.boss]} is down. Your suit is repaired and your gear comes with you.`;
+      line = `${theBoss(g.planet.boss)} is down. Your suit is repaired and your gear comes with you.`;
       extra = nextUp(next);
       heading = h('h2', 'panel-sub', 'This run so far');
       actions = [button('next-planet', `Fly to ${next.name}`, guarded(() => g.nextPlanet()), { cls: 'primary cut big', autofocus: true }), menu];
     } else if (state === 'victory') {
-      title = 'All planets cleared';
-      line = `The ${ENEMY_NAME[g.planet.boss]} was the last one. The system is quiet.`;
+      title = g.planet.holiday ? 'The holidays are saved' : 'All planets cleared';
+      line = g.planet.holiday ? `${theBoss(g.planet.boss)} is down and the presents are on their way again. Happy New Year!` : `${theBoss(g.planet.boss)} was the last one. The system is quiet.`;
       actions = [retry('Play again'), menu];
     } else {
       const you = ctx.seats.length > 1 ? 'all of you' : 'you';
       title = ctx.seats.length > 1 ? 'Everybody is down' : 'You died';
-      line = ctx.waves.boss ? `The ${ENEMY_NAME[g.planet.boss]} got ${you} on ${g.planet.name}.` : `Wave ${ctx.waves.wave} of ${ctx.waves.total} on ${g.planet.name} got ${you}.`;
+      line = ctx.waves.boss ? `${theBoss(g.planet.boss)} got ${you} on ${g.planet.name}.` : `Wave ${ctx.waves.wave} of ${ctx.waves.total} on ${g.planet.name} got ${you}.`;
       actions = [retry('Try again'), menu];
     }
     el.replaceChildren(h('div', `panel cut results ${state}`,

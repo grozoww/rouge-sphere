@@ -1,14 +1,14 @@
 import { Vector3 } from 'three';
 import { randomSeat } from '../core/coop';
 import { pointAt, randomAround } from '../core/sphere';
-import type { BossId, Ctx, Enemy, EnemyId, WaveSystem } from '../core/types';
+import type { BossId, Ctx, Enemy, EnemyId, PlanetDef, WaveSystem } from '../core/types';
 import { DEFS, TEAM, WAVES, WAVE_LIMIT, budgetFor, crowdFor, eliteChance, openRoster, swarmFor, teamScale } from './data';
 import type { EnemySim } from './sim';
 
 export interface Order { type: EnemyId; elite: boolean }
 
 /** Spends the wave budget, then adds the swarm. The newest type is favoured, so each wave has its own face. */
-export function planWave(ctx: Pick<Ctx, 'rng'>, planet: { id: 'mossara' | 'cindral' | 'glacius'; roster: EnemyId[]; difficulty: number }, wave: number, total: number, players = 1): Order[][] {
+export function planWave(ctx: Pick<Ctx, 'rng'>, planet: Pick<PlanetDef, 'id' | 'roster' | 'difficulty' | 'swarm'>, wave: number, total: number, players = 1): Order[][] {
   const team = teamScale(players, TEAM.count);
   const { rng } = ctx, open = planet.roster.slice(0, openRoster(planet.roster.length, wave, total)), newest = open[open.length - 1]!;
   const bought = new Map<EnemyId, number>(), orders: Order[] = [];
@@ -26,7 +26,7 @@ export function planWave(ctx: Pick<Ctx, 'rng'>, planet: { id: 'mossara' | 'cindr
     buy(rng.weighted(can, (t) => DEFS[t].weight * (t === newest ? 1.8 : 1)));
   }
   const hoppers = planet.roster.includes('hopper') && wave > 1;
-  for (let i = Math.round(swarmFor(planet.id, wave, total) * team); i > 0; i--) orders.push({ type: hoppers && rng.chance(WAVES.swarmHoppers) ? 'hopper' : 'grub', elite: false });
+  for (let i = Math.round(swarmFor(planet.id, wave, total) * team); i > 0; i--) orders.push({ type: hoppers && rng.chance(WAVES.swarmHoppers) ? 'hopper' : planet.swarm, elite: false });
   // cheap ones first in every group, spread evenly over the groups
   const count = wave >= total ? WAVES.bossGroups : Math.ceil(orders.length / (crowdFor(planet.id, wave) * team * WAVES.groupShare));
   const groups: Order[][] = Array.from({ length: Math.min(count, orders.length) }, () => []);

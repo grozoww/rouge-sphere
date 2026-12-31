@@ -6,7 +6,7 @@ import { orient } from '../core/sphere';
 import { PLANETS } from '../core/planets';
 import type { Ctx, EnemyId, PlanetId } from '../core/types';
 import type { Actor } from './actor';
-import { DEATH_TIME, DEFS, ELITE, EMERGE_TIME, SHADOW_PARTS } from './data';
+import { BOMBS, DEATH_TIME, DEFS, ELITE, EMERGE_TIME, SHADOW_PARTS } from './data';
 import { clearPose, makePose, poseRoot, posePart, type Pose } from './poses';
 
 interface Part {
@@ -82,12 +82,12 @@ export class EnemyRenderer {
     for (const p of parts) p.mesh.castShadow = all || p.caster;
   }
 
-  /** Builds what the planet needs and frees the rest. Grubs are always needed: bosses and broodmothers birth them. */
+  /** Builds what the planet needs and frees the rest. The swarm type is always needed: bosses and broodmothers birth it. */
   prepare(planet: PlanetId) {
-    const def = PLANETS[planet], need = new Set<EnemyId>(['grub', ...def.roster, def.boss]);
+    const def = PLANETS[planet], need = new Set<EnemyId>([def.swarm, ...def.roster, def.boss]);
     for (const [type, batch] of this.batches) if (!need.has(type)) { this.dispose(batch); this.batches.delete(type); }
     // room for a full swarm from the start: growing rebuilds the meshes in the middle of a wave
-    for (const type of need) this.batch(type, type === 'grub' ? 64 : 1);
+    for (const type of need) this.batch(type, type === def.swarm ? 64 : 1);
   }
 
   private batch(type: EnemyId, atLeast: number): Batch {
@@ -227,7 +227,7 @@ export class EnemyRenderer {
     if (a.elite) _rim.copy(eliteGlow);
     if (a.boss && a.phase === 2) _rim.set(a.def.color).multiplyScalar(0.8 + 0.3 * Math.sin(t * 5));
     if (a.wind > 0) _flat.set(a.def.color).multiplyScalar((a.boss ? 0.1 : 0.2) * a.wind);
-    if (a.type === 'bomber' && a.wind > 0) _flat.setRGB(1, 0.35, 0.1).multiplyScalar(Math.sin(a.t * a.t * 90) > 0 ? 0.9 : 0.1);
+    if (BOMBS[a.type] && a.wind > 0) _flat.setRGB(1, 0.35, 0.1).multiplyScalar(Math.sin(a.t * a.t * 90) > 0 ? 0.9 : 0.1);
     if (a.frozenT > 0) _flat.add(_c.setRGB(0.15, 0.5, 0.95));
     else if (a.slowT > 0) _flat.add(_c.setRGB(0.03, 0.14, 0.28));
     if (a.burnT > 0) _flat.add(_c.setRGB(0.45, 0.14, 0.01).multiplyScalar(0.7 + 0.3 * Math.sin(t * 22 + a.id)));

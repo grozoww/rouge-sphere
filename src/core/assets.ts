@@ -6,17 +6,20 @@ export const PROP_IDS = {
   mossara: ['prop_mushroom', 'prop_fern', 'prop_pod', 'prop_rock_moss'],
   cindral: ['prop_basalt', 'prop_vent', 'prop_bones', 'prop_obsidian'],
   glacius: ['prop_crystal', 'prop_icespike', 'prop_frozen_tree', 'prop_rock_ice'],
+  yulheim: ['prop_fir', 'prop_lavvu', 'prop_lamp', 'prop_gifts'],
 } as const;
 export const PICKUP_IDS = ['pickup_scrap', 'pickup_health', 'pickup_chest'] as const;
+export const SANTA_IDS = ['santa_sleigh', 'santa_reindeer', 'santa_gift'] as const;
 
 /** Every model file: public/models/<name>.glb. See docs/ART.md. */
 export const MODEL_NAMES: string[] = [
-  'player',
+  'player', 'player_elf',
   ...WEAPON_IDS.map((w) => `weapon_${w}`),
   ...ENEMY_IDS.map((e) => `enemy_${e}`),
   ...BOSS_IDS,
   ...Object.values(PROP_IDS).flat(),
   ...PICKUP_IDS,
+  ...SANTA_IDS,
 ];
 
 /** One drawable piece of a model, ready for InstancedMesh. */

@@ -41,9 +41,18 @@ export const DEFS: Record<EnemyId, EnemyDef> = {
   burrower:    { hp: 45,   speed: 6.4, damage: 15, radius: 0.7,  height: 1.8, turn: 6,   knockResist: 0.7,  cost: 3, weight: 3,  color: '#e0a060' },
   broodmother: { hp: 110,  speed: 2.2, damage: 10, radius: 1.1,  height: 2.2, turn: 3,   knockResist: 0.7,  cost: 7, weight: 1.6, color: '#e56bff', bar: true },
   floater:     { hp: 40,   speed: 4.0, damage: 18, radius: 0.65, height: 1.4, turn: 5,   knockResist: 0.2,  cost: 3, weight: 3,  color: '#c77dff', flies: true },
+  // the holiday planet
+  goblin:      { hp: 15,   speed: 4.8, damage: 8,  radius: 0.42, height: 0.95, turn: 9,  knockResist: 0,    cost: 1, weight: 10, color: '#ff5a3c', hpShare: 0.5 },
+  snowman:     { hp: 30,   speed: 2.9, damage: 12, radius: 0.6,  height: 1.75, turn: 5,  knockResist: 0.15, cost: 2, weight: 5,  color: '#ff7a4a' },
+  present:     { hp: 20,   speed: 5.2, damage: 27, radius: 0.55, height: 1.15, turn: 8,  knockResist: 0,    cost: 2, weight: 4,  color: '#ff4fc0' },
+  yulecat:     { hp: 40,   speed: 5.0, damage: 17, radius: 0.7,  height: 1.45, turn: 7,  knockResist: 0.2,  cost: 3, weight: 4,  color: '#ffb020' },
+  wraith:      { hp: 38,   speed: 3.8, damage: 13, radius: 0.6,  height: 1.7, turn: 5,   knockResist: 0.2,  cost: 3, weight: 3,  color: '#a070ff', flies: true },
+  krampus:     { hp: 95,   speed: 3.8, damage: 22, radius: 0.85, height: 2.4, turn: 6,   knockResist: 0.6,  cost: 5, weight: 2.4, color: '#ff2f3c', bar: true },
+  icegolem:    { hp: 135,  speed: 2.3, damage: 26, radius: 1.1,  height: 2.7, turn: 3,   knockResist: 0.9,  cost: 6, weight: 2,  color: '#3a7cff', bar: true },
   boss_hive:   { hp: 2000, speed: 2.6, damage: 24, radius: 2.0,  height: 5,   turn: 2.4, knockResist: 1,    cost: 0, weight: 0,  color: '#a8ff3c' },
   boss_magma:  { hp: 2200, speed: 2.3, damage: 26, radius: 2.1,  height: 5.5, turn: 2,   knockResist: 1,    cost: 0, weight: 0,  color: '#ff6a1f' },
   boss_frost:  { hp: 2400, speed: 3.0, damage: 26, radius: 1.9,  height: 5,   turn: 2.6, knockResist: 1,    cost: 0, weight: 0,  color: '#7fe0ff' },
+  boss_humbug: { hp: 2150, speed: 2.6, damage: 25, radius: 2.0,  height: 5.2, turn: 2.4, knockResist: 1,    cost: 0, weight: 0,  color: '#c050ff' },
 };
 
 /** Attack shapes and timings. Seconds and metres. */
@@ -58,10 +67,29 @@ export const TUNE = {
   burrower: { popRange: 5, minUnder: 1.1, maxUnder: 2.4, farPop: 15, warn: 0.75, splash: 1.6, stay: 3.4, volley: 1.05, shotSpeed: 10, shotRange: 13, sink: 0.45 },
   broodmother: { near: 8.5, far: 13, windup: 0.9, cooldown: 5.2, births: 3, maxChildren: 6, orbCooldown: 3, orbSpeed: 6.5, orbRange: 15 },
   floater: { orbit: 7.5, charge: 1.15, lock: 0.35, length: 13, width: 0.45, cooldown: 3.8 },
-  boss_hive: { rest: 1.5, contact: 14, barrage: 6, barrage2: 10, births: 4, births2: 6, maxChildren: 10, chargeAim: 0.65, chargeLock: 0.45, chargeAgain: 2.0, chargeSpeed: 14, chargeLength: 17, lobDamage: 14, lobSplash: 2 },
-  boss_magma: { rest: 1.5, contact: 14, slamWarn: 1.0, slamRadius: 4.2, rings: 2, rings2: 3, ringGap: 0.75, ringSpeed: 8.5, ringMax: 17, ringDamage: 16, bombs: 6, bombs2: 10, bombDamage: 18, bombSplash: 2.3, fireWarn: 0.9, fireTime: 1.9, fireArc: 1.9, fireArc2: 2.9, fireDamage: 9, fireRange: 11 },
-  boss_frost: { rest: 1.4, contact: 14, fanWarn: 0.65, fanWarnNext: 0.55, volleys: 3, volleys2: 5, shards: 7, fanArc: 1.5, shardDamage: 11, diveIn: 0.7, diveSpeed: 9, diveMax: 2.6, burstWarn: 1.0, burstRadius: 4, novaWarn: 1.5, novaRadius: 7.5, novaDamage: 18, novaSlow: 0.5, novaSlowTime: 2.5 },
+  goblin: { reach: 0.4, windup: 0.26, recover: 0.7 },
+  snowman: { near: 6.5, far: 11, windup: 0.6, cooldown: 3, speed: 12, arc: 3, splash: 1.5, lead: 0.5, balls: 2, gap: 0.38 },
+  present: { trigger: 2.1, fuse: 0.8, splash: 2.8, deathFuse: 0.35, enemyDamage: 45, wake: 8, nap: 5 },
+  yulecat: { max: 10, crouch: 0.6, air: 0.65, peak: 2.4, splash: 1.7, recover: 0.6, cooldown: 2.4, orbit: 7 },
+  wraith: { near: 6, far: 9.5, windup: 0.8, cooldown: 3.2, shards: 3, arc: 0.5, speed: 9.5, range: 14 },
+  krampus: { range: 11, windup: 0.75, speed: 16, length: 13.5, recover: 0.6, stun: 1.6, cooldown: 1.8, again: 0.5 },
+  icegolem: { range: 3.3, windup: 1.0, reach: 1.9, splash: 3.0, recover: 0.9, cooldown: 1.2, ring: { damage: 13, speed: 6.5, max: 8, slow: 0.6 } },
+  boss_hive: { rest: 1.5, contact: 14, barrage: 6, barrage2: 10, births: 4, births2: 6, maxChildren: 10, rush: { aim: 0.65, lock: 0.45, again: 2.0, speed: 14, length: 17 }, lobDamage: 14, lobSplash: 2 },
+  boss_magma: { rest: 1.5, contact: 14, slam: { warn: 1.0, radius: 4.2, rings: 2, rings2: 3, gap: 0.75, speed: 8.5, max: 17, damage: 16, slow: 0 }, bombs: { count: 6, count2: 10, warn: 0.8, damage: 18, splash: 2.3, flight: 1.35, arc: 7.5, gap: 0.26 }, fireWarn: 0.9, fireTime: 1.9, fireArc: 1.9, fireArc2: 2.9, fireDamage: 9, fireRange: 11 },
+  boss_humbug: {
+    rest: 1.4, contact: 14,
+    gifts: { count: 6, count2: 10, warn: 0.75, damage: 17, splash: 2.2, flight: 1.3, arc: 7, gap: 0.26 },
+    slam: { warn: 1.0, radius: 4.2, rings: 2, rings2: 3, gap: 0.8, speed: 8, max: 16, damage: 15, slow: 0.65 },
+    rush: { aim: 0.65, lock: 0.45, again: 2.0, speed: 14, length: 17 },
+    coal: { warn: 0.65, warnNext: 0.55, volleys: 3, volleys2: 5, shots: 6, arc: 1.4, damage: 11, speed: 12, range: 19 },
+    sack: { warn: 1, bombs: 2, bombs2: 3, births: 4, births2: 5, maxChildren: 10 },
+  },
+  boss_frost: { rest: 1.4, contact: 14, fan: { warn: 0.65, warnNext: 0.55, volleys: 3, volleys2: 5, shots: 7, arc: 1.5, damage: 11, speed: 13, range: 20 }, diveIn: 0.7, diveSpeed: 9, diveMax: 2.6, burstWarn: 1.0, burstRadius: 4, novaWarn: 1.5, novaRadius: 7.5, novaDamage: 18, novaSlow: 0.5, novaSlowTime: 2.5 },
 } as const;
+
+/** Enemies that blow up, and how. */
+export interface BombTune { trigger: number; fuse: number; splash: number; deathFuse: number; enemyDamage: number }
+export const BOMBS: Partial<Record<EnemyId, BombTune>> = { bomber: TUNE.bomber, present: TUNE.present };
 
 export const ELITE = { hp: 2.6, damage: 1.3, size: 1.35, speed: 1.05, glow: '#ffb020' } as const;
 
@@ -97,7 +125,7 @@ export const WAVES = {
    * How many should be alive at once. A new group (`groupShare` of the crowd) comes as soon as there is room for it,
    * so groups overlap. A slow player gets the next one after `groupTimeout` anyway, up to `overflow` times the crowd.
    */
-  crowd: { mossara: { base: 13, perWave: 2.4 }, cindral: { base: 27, perWave: 1.5 }, glacius: { base: 42, perWave: 2.5 } } satisfies PerPlanet,
+  crowd: { mossara: { base: 13, perWave: 2.4 }, cindral: { base: 27, perWave: 1.5 }, glacius: { base: 42, perWave: 2.5 }, yulheim: { base: 12, perWave: 3 } } satisfies PerPlanet,
   groupShare: 0.4,
   overflow: 1.3,
   groupTimeout: 9,
@@ -108,9 +136,9 @@ export const WAVES = {
   hunters: 3,
   /** ...or this many seconds after the last spawn, however many are left. */
   huntAfter: 14,
-  budget: { mossara: { base: 34, perWave: 11 }, cindral: { base: 36, perWave: 10 }, glacius: { base: 34, perWave: 7 } } satisfies PerPlanet,
-  /** Grubs (and hoppers where they live) on top of the budget: they make the crowd. None in boss waves. */
-  swarm: { mossara: { base: 14, perWave: 9 }, cindral: { base: 48, perWave: 5 }, glacius: { base: 70, perWave: 3 } } satisfies PerPlanet,
+  budget: { mossara: { base: 34, perWave: 11 }, cindral: { base: 36, perWave: 10 }, glacius: { base: 34, perWave: 7 }, yulheim: { base: 20, perWave: 13 } } satisfies PerPlanet,
+  /** The swarm type of the planet (and hoppers where they live) on top of the budget: they make the crowd. None in boss waves. */
+  swarm: { mossara: { base: 14, perWave: 9 }, cindral: { base: 48, perWave: 5 }, glacius: { base: 70, perWave: 3 }, yulheim: { base: 8, perWave: 8 } } satisfies PerPlanet,
   swarmHoppers: 0.15,
   bossBudgetShare: 0.35,
   bossGroups: 5,
@@ -125,4 +153,4 @@ export const openRoster = (rosterSize: number, wave: number, total: number) =>
   Math.min(rosterSize, 2 + Math.round(((rosterSize - 2) * (wave - 1)) / Math.max(1, total - 2)));
 export const eliteChance = (wave: number, difficulty: number) => (wave < 2 ? 0 : Math.min(0.22, 0.03 * (wave - 1) + 0.03 * (difficulty - 1)));
 /** Enemy types that are never bought more than this many times per wave. */
-export const WAVE_LIMIT: Partial<Record<Exclude<EnemyId, BossId>, number>> = { broodmother: 2, brute: 6, dasher: 6, shielder: 6, floater: 4, burrower: 6 };
+export const WAVE_LIMIT: Partial<Record<Exclude<EnemyId, BossId>, number>> = { broodmother: 2, brute: 6, dasher: 6, shielder: 6, floater: 4, burrower: 6, icegolem: 5, krampus: 5, wraith: 5, yulecat: 7 };

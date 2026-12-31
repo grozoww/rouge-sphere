@@ -10,6 +10,8 @@ import { UP } from './tuning';
 import { MAX_WEAPON_LEVEL, WEAPON_DEFS, WEAPON_KITS, weaponDamage, type WeaponKit } from './weaponDefs';
 
 const SLOTS = 3, SWAP_DELAY = 0.15, MAX_BURST = 4;
+/** Radians. */
+const LOB_CONE = 0.35;
 const KEYS = ['Digit1', 'Digit2', 'Digit3'];
 
 export function createWeapons(ctx: Ctx): WeaponSystem {
@@ -45,7 +47,9 @@ export function createWeapons(ctx: Ctx): WeaponSystem {
     shot.grow = kit.grow;
     shot.returns = kit.returns;
     shot.explode = (kit.explode ?? 0) * stats.area + boom;
-    shot.homing = C.homing();
+    shot.homing = kit.lob ? 0 : C.homing();
+    shot.arc = kit.lob;
+    if (kit.lob) shot.range = lobDistance(def.range);
     shot.glow = def.projectiles / n;
     for (let i = 0; i < n; i++) {
       lane(i, n, kit.gap);
@@ -96,6 +100,11 @@ export function createWeapons(ctx: Ctx): WeaponSystem {
       if (d < min && (d < 1 || directionTo(pos, e.pos, to).dot(aim) > Math.cos(cone / 2))) { min = d; best = e; }
     }
     return best;
+  }
+  /** A lob comes down on the first enemy under the crosshair, or on the crosshair itself. */
+  function lobDistance(range: number) {
+    const target = arcTarget(range, LOB_CONE), R = ctx.world.radius;
+    return Math.max(1.5, Math.min(range, surfaceDistance(ctx.player.pos, target ? target.pos : ctx.input.aimPoint, R)));
   }
   function arc(inst: WeaponInstance, kit: WeaponKit, boom: number) {
     const { def } = inst, R = ctx.world.radius;
@@ -185,7 +194,7 @@ export function createWeapons(ctx: Ctx): WeaponSystem {
       cooldown.fill(0);
       swap = 0;
       w.active = 0;
-      w.give('blaster');
+      w.give(ctx.world.planet.weapons[0]!);
     },
     update(dt: number) {
       if (!ctx.player.alive) return;

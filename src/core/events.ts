@@ -25,6 +25,8 @@ export interface GameEvents {
   'pickup': Own & { kind: 'scrap' | 'health' | 'chest'; amount: number; shared?: boolean };
   'gear:found': Own & { item: GearItem };
   'loadout': Own;
+  /** Santa is on his way. `first`: for the first time in this run. */
+  'santa': { first: boolean };
   'settings': {};
 }
 type Fn<K extends keyof GameEvents> = (e: GameEvents[K]) => void;

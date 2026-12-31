@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { PLANETS, PLANET_ORDER } from '../src/core/planets';
+import { PLANETS } from '../src/core/planets';
+import { PLANET_IDS } from '../src/core/types';
 import { Rng } from '../src/core/rng';
 import { surfaceDistance } from '../src/core/sphere';
 import type { PlanetId } from '../src/core/types';
@@ -9,7 +10,7 @@ import { makeGame } from './enemies.helpers';
 
 describe('wave plan', () => {
   test('spends the budget plus the swarm, opens the roster step by step', () => {
-    for (const id of PLANET_ORDER) for (let seed = 0; seed < 20; seed++) {
+    for (const id of PLANET_IDS) for (let seed = 0; seed < 20; seed++) {
       const p = PLANETS[id];
       for (let w = 1; w <= p.waves; w++) {
         const orders = planWave({ rng: new Rng(seed) }, p, w, p.waves).flat(), budget = budgetFor(id, w, p.waves), swarm = swarmFor(id, w, p.waves);
@@ -140,8 +141,8 @@ describe('wave run', () => {
     g.step(1);
     expect(cleared).toBe(1);
   });
-  test('all three planets can be finished with killAll', () => {
-    for (const id of PLANET_ORDER) {
+  test('every planet can be finished with killAll', () => {
+    for (const id of PLANET_IDS) {
       const g = makeGame(id, 21);
       const cleared: number[] = [];
       g.ctx.events.on('wave:cleared', ({ wave }) => cleared.push(wave));

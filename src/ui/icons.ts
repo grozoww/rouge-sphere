@@ -54,6 +54,10 @@ const WEAPONS: Record<WeaponId, string> = {
   launcher: p('M2 5h30l4-3h10v16H36l-4-3h-7l-2 7h-7l2-7h-5l-4 4H2zM39 6v8h3.500V6z'),
   flamer: p('M2 10h4V5l3-2h12l3 2v3h10V5h4v11h-4v-3h-6l-2 8h-7l1-4H9l-3-2v-1H2zM41 4l6.500 6.500L41 17l1.500-6.500z'),
   disc: p('M2 9h17l2 6h-4l-2 7H8l2-7H2zM30 1.500h8l7 7v7l-7 7h-8l-7-7v-7zM32 8.500l-2 2v3l2 2h4l2-2v-3l-2-2z'),
+  snowball: p('M2 9h15V7l-3-4h13l-3 4v2h11l4-3h7v13h-7l-4-3H22l-2 6h-6l1-6H9l-3 3H2zM16 0h9v2h-9z'),
+  icicle: p('M2 8h16V5h8v3h5V6l16 5.500L31 17v-2h-5v3h-8l-2 5H9l2-6H2z'),
+  cane: p('M2 9h5v5H2zM9 9h5v5H9zM16 9h5v5h-5zM23 9h5v5h-5zM30 9h5v5h-5zM37 9h3v5h-3zM42 14V8.500L38.500 5 36 7.500 32.500 4 37 0h4l6 6v8zM18 16h6l-2 6h-6z'),
+  gift: p('M2 6h27v13h-8l-1 4h-6l1-4H2zM7 8.500v8h3v-8zM13 8.500v8h3v-8zM31 8h6v5h-6zM39 8h7v5h-7zM31 15h6v6h-6zM39 15h7v6h-7zM33 2h4l1 3 1-3h4l-2 4h-6z'),
 };
 
 export const icon = (id: IconId, cls = '') => svg(`<svg class="icon ${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${GLYPHS[id]}</svg>`);

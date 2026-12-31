@@ -1,7 +1,7 @@
 import { Box3, BufferAttribute, Color, Group, Material, Mesh, MeshStandardMaterial, Object3D, Quaternion, Vector3, Vector4 } from 'three';
 import { orient } from '../core/sphere';
 import { Marker } from './marker';
-import type { Ctx, WeaponId } from '../core/types';
+import type { Ctx, PlanetDef, WeaponId } from '../core/types';
 
 const HIPS = 0.75;
 /** Where the hands meet, in game axes. See docs/ART.md. */
@@ -10,6 +10,9 @@ const STRIDE = 2.3, SWING = 0.85;
 const UPPER = ['body', 'head', 'arm_l', 'arm_r', 'pack'] as const;
 type Part = (typeof UPPER)[number] | 'leg_l' | 'leg_r';
 
+type Hero = PlanetDef['hero'];
+/** One outfit: all of its nodes, split into legs and everything above the hips. */
+interface Body { roots: Object3D[]; parts: Map<Part, { node: Object3D; pos: Vector3; quat: Quaternion }> }
 interface Gun { object: Object3D; muzzle: Vector3 }
 interface Glow { material: MeshStandardMaterial; color: Color; intensity: number; own: Color; base: Color; lamp: boolean }
 export interface Pose { pos: Vector3; aim: Vector3; vel: Vector3; maxSpeed: number; dash: number; dead: boolean; help: number; immune: boolean }
@@ -23,7 +26,8 @@ export class PlayerRig {
   private tilt = new Group();
   private upper = new Group();
   private holder = new Group();
-  private parts = new Map<Part, { node: Object3D; pos: Vector3; quat: Quaternion }>();
+  private bodies = new Map<Hero, Body>();
+  private body!: Body;
   private guns = new Map<WeaponId, Gun>();
   private gun: Gun | null = null;
   private glows: Glow[] = [];
@@ -35,22 +39,37 @@ export class PlayerRig {
   private team = { value: new Vector4(1, 1, 1, 0) };
 
   constructor(private ctx: Ctx) {
-    const model = ctx.assets.get('player');
-    this.own(model);
     this.upper.position.y = HIPS;
-    this.tilt.add(model, this.upper);
+    this.tilt.add(this.upper);
     this.object.add(this.tilt);
     this.marker = new Marker();
     this.object.add(this.marker.mesh);
-    for (const name of [...UPPER, 'leg_l', 'leg_r'] as const) {
-      const node = model.getObjectByName(name);
-      if (!node) continue;
-      if (name !== 'leg_l' && name !== 'leg_r') { this.upper.add(node); node.position.y -= HIPS; }
-      this.parts.set(name, { node, pos: node.position.clone(), quat: node.quaternion.clone() });
-    }
     this.holder.position.copy(GRIP).y -= HIPS;
     this.upper.add(this.holder);
     ctx.scene.add(this.object);
+    this.wear('player');
+  }
+
+  /** Every planet has its dress code. */
+  private wear(hero: Hero) {
+    const next = this.bodies.get(hero) ?? this.dress(hero);
+    if (next === this.body) return;
+    if (this.body) for (const o of this.body.roots) o.visible = false;
+    for (const o of next.roots) o.visible = true;
+    this.body = next;
+  }
+  private dress(hero: Hero): Body {
+    const model = this.ctx.assets.get(hero), body: Body = { roots: [model], parts: new Map() };
+    this.own(model);
+    this.tilt.add(model);
+    for (const name of [...UPPER, 'leg_l', 'leg_r'] as const) {
+      const node = model.getObjectByName(name);
+      if (!node) continue;
+      if (name !== 'leg_l' && name !== 'leg_r') { this.upper.add(node); body.roots.push(node); node.position.y -= HIPS; }
+      body.parts.set(name, { node, pos: node.position.clone(), quat: node.quaternion.clone() });
+    }
+    this.bodies.set(hero, body);
+    return body;
   }
 
   /** Private material copies, so the hit flash does not leak into other models. */
@@ -126,6 +145,7 @@ export class PlayerRig {
   hit() { this.flash = 1; }
   /** `team`: colour of this player in co-op, null in a solo run. */
   reset(team: string | null) {
+    this.wear(this.ctx.world.planet.hero);
     this.marker.setTeam(team);
     if (team) _team.set(team);
     this.team.value.set(_team.r, _team.g, _team.b, team ? 1 : 0);
@@ -140,6 +160,8 @@ export class PlayerRig {
 
   render(dt: number, moving: boolean, p: Pose) {
     this.time += dt;
+    // in the menu the planet changes under the player's feet
+    this.wear(this.ctx.world.planet.hero);
     this.object.position.copy(p.pos);
     orient(p.pos, p.aim, this.object.quaternion);
 
@@ -192,7 +214,7 @@ export class PlayerRig {
   }
 
   private turn(name: Part, axis: Vector3, angle: number) {
-    const p = this.parts.get(name);
+    const p = this.body.parts.get(name);
     if (p) p.node.quaternion.setFromAxisAngle(axis, angle).multiply(p.quat);
   }
 }

@@ -1,9 +1,8 @@
 import { Vector3 } from 'three';
 import { reviveAll, updateHelp } from './coop';
 import type { SeatDevice } from './input';
-import { PLANETS, PLANET_ORDER } from './planets';
+import { PLANETS, PLANET_ORDER, planetAfter, seasonalPlanets } from './planets';
 import { pointAt } from './sphere';
-import { WEAPON_IDS } from './types';
 import type { Ctx, GameFlow, GameState, PlanetDef, PlanetId, RunStats } from './types';
 
 const KEY = 'rouge-sphere:progress';
@@ -24,6 +23,7 @@ export class Game implements GameFlow {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? '[]') as PlanetId[];
       this.unlocked = PLANET_ORDER.filter((p, i) => i === 0 || saved.includes(p));
     } catch { /* keep default */ }
+    this.unlocked.push(...seasonalPlanets(new Date()));
     const e = ctx.events;
     const seat = (i: number | undefined) => ctx.seats.find((x) => x.index === i)?.run;
     e.on('enemy:killed', ({ by }) => { this.run.kills++; const s = seat(by); if (s) s.kills++; });
@@ -50,7 +50,7 @@ export class Game implements GameFlow {
     this.state = to;
     this.ctx.events.emit('state', { from, to });
   }
-  private save() { try { localStorage.setItem(KEY, JSON.stringify(this.unlocked)); } catch { /* private mode */ } }
+  private save() { try { localStorage.setItem(KEY, JSON.stringify(this.unlocked.filter((p) => PLANET_ORDER.includes(p)))); } catch { /* private mode */ } }
 
   /** Called by the main loop only while playing. */
   update(dt: number) {
@@ -63,7 +63,7 @@ export class Game implements GameFlow {
     if (this.clearTimer >= 0) return;
     this.clearTimer = -1;
     if (this.ctx.waves.wave < this.planet.waves) return this.setState('reward');
-    const next = PLANET_ORDER[PLANET_ORDER.indexOf(this.planet.id) + 1];
+    const next = planetAfter(this.planet.id);
     if (!next) return this.setState('victory');
     if (!this.unlocked.includes(next)) { this.unlocked.push(next); this.save(); }
     this.setState('planetclear');
@@ -111,7 +111,7 @@ export class Game implements GameFlow {
   /** Starting on a later planet skips earlier rewards, so hand out a part of them. */
   private giveStarterKit({ loot, weapons, player, rng }: Ctx, skippedPlanets: number) {
     if (skippedPlanets <= 0) return;
-    const spare = WEAPON_IDS.filter((w) => !weapons.slots.some((s) => s?.def.id === w));
+    const spare = this.planet.weapons.filter((w) => !weapons.slots.some((s) => s?.def.id === w));
     weapons.give(rng.pick(spare), skippedPlanets > 1 ? 'epic' : 'rare');
     for (const slot of rng.chance(0.5) ? (['suit', 'boots'] as const) : (['helmet', 'core'] as const)) {
       loot.addGear(loot.rollGear(skippedPlanets > 1 ? 'epic' : 'rare', slot));
@@ -129,7 +129,7 @@ export class Game implements GameFlow {
   }
   nextPlanet() {
     if (this.state !== 'planetclear') return;
-    const next = PLANET_ORDER[PLANET_ORDER.indexOf(this.planet.id) + 1]!;
+    const next = planetAfter(this.planet.id)!;
     this.enter(next);
     for (const { ctx: { player } } of this.ctx.seats) player.heal(player.stats.maxHp);
     this.setState('playing');
@@ -151,5 +151,5 @@ export class Game implements GameFlow {
     c.player.reset?.();
     this.setState('menu');
   }
-  unlockAll() { this.unlocked = [...PLANET_ORDER]; this.save(); }
+  unlockAll() { this.unlocked = [...new Set([...PLANET_ORDER, ...this.unlocked])]; this.save(); }
 }

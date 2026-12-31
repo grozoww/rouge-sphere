@@ -10,7 +10,7 @@ import { Rng } from './core/rng';
 import { Seats } from './core/seats';
 import { SettingsStore } from './core/settings';
 import type { Ctx, PlanetId, System } from './core/types';
-import { createDrops, createLoot, createPlayer, createProjectiles, createWeapons } from './combat';
+import { createDrops, createLoot, createPlayer, createProjectiles, createSanta, createWeapons } from './combat';
 import { createEnemies, createWaves } from './enemies';
 import { createWorld } from './world';
 import { createVfx } from './vfx';
@@ -111,7 +111,7 @@ async function boot() {
   ctx.game = game = new Game(ctx, (party) => { seats.setup(party); applySettings(); resize(); });
   ctx.world.load(PLANETS.mossara);
   ctx.ui = createUi(ctx);
-  order = [forEach((c) => c.player), forEach((c) => c.weapons), ctx.projectiles, ctx.enemies, ctx.waves, ctx.drops, forEach((c) => c.loot), ctx.world, ctx.vfx, ctx.audio, ctx.ui];
+  order = [forEach((c) => c.player), forEach((c) => c.weapons), ctx.projectiles, ctx.enemies, ctx.waves, ctx.drops, createSanta(ctx), forEach((c) => c.loot), ctx.world, ctx.vfx, ctx.audio, ctx.ui];
   events.on('settings', () => { applySettings(); resize(); });
   addEventListener('resize', resize);
   // a menu covers the sticks, so lift the fingers; held keys and buttons are tracked everywhere and go on after a pause

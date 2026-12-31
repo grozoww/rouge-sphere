@@ -16,11 +16,16 @@ const SPEC = {
   enemy_shielder: [1.8, 'body', 'head', 'shield', ...LEGS], enemy_burrower: [1.8, 'body', 'jaw_l', 'jaw_r', 'seg_1'], enemy_broodmother: [2.2, 'body', 'sac', 'head', ...LEGS],
   enemy_floater: [1.4, 'body', 'eye', 'tentacle_1', 'tentacle_2', 'tentacle_3'],
   boss_hive: [5, 'body', 'head', 'sac', ...ARMS, ...LEGS], boss_magma: [5.5, 'body', 'head', ...ARMS, ...LEGS, 'core'], boss_frost: [5, 'body', 'head', 'jaw', 'wing_l', 'wing_r', 'seg_1', 'seg_2'],
+  player_elf: [1.98, 'body', 'head', ...ARMS, ...LEGS, 'pack'],
+  enemy_goblin: [0.95, 'body', 'head', ...ARMS, ...LEGS], enemy_snowman: [1.75, 'body', 'head', ...ARMS], enemy_yulecat: [1.45, 'body', 'head', 'tail', 'leg_fl', 'leg_fr', 'leg_bl', 'leg_br'],
+  enemy_icegolem: [2.7, 'body', 'head', ...ARMS, ...LEGS], enemy_krampus: [2.4, 'body', 'head', ...ARMS, ...LEGS], enemy_present: [1.15, 'body', 'lid', ...LEGS], enemy_wraith: [1.7, 'body', 'head', ...ARMS],
+  boss_humbug: [5.2, 'body', 'head', 'sac', ...ARMS, ...LEGS],
+  santa_sleigh: [2.4, 'body'], santa_reindeer: [2, 'body', 'leg_fl', 'leg_fr', 'leg_bl', 'leg_br'], santa_gift: [0.8, 'body'],
   pickup_scrap: [0.4, 'body'], pickup_health: [0.5, 'body'], pickup_chest: [0.8, 'body', 'lid'],
 };
-const BUDGET = { player: 6000, enemy: 2500, boss: 9000, weapon: 1500, prop: 1200, pickup: 600 };
+const BUDGET = { player: 6000, enemy: 2500, boss: 9000, weapon: 1500, prop: 1200, pickup: 600, santa: 4000 };
 const FRONT = ['head', 'jaw', 'eye', 'shield', 'jaw_l'];   // these must sit on the +Z side
-const all = ['player', ...ids(types, 'WEAPON_IDS').map((w) => 'weapon_' + w), ...ids(types, 'ENEMY_IDS').map((e) => 'enemy_' + e), ...ids(types, 'BOSS_IDS'), ...ids(assets, 'PROP_IDS'), ...ids(assets, 'PICKUP_IDS')];
+const all = ['player', 'player_elf', ...ids(types, 'WEAPON_IDS').map((w) => 'weapon_' + w), ...ids(types, 'ENEMY_IDS').map((e) => 'enemy_' + e), ...ids(types, 'BOSS_IDS'), ...ids(assets, 'PROP_IDS'), ...ids(assets, 'PICKUP_IDS'), ...ids(assets, 'SANTA_IDS')];
 const argv = process.argv.slice(2), d = argv.indexOf('--dir'), dir = d < 0 ? root + 'public/models' : argv.splice(d, 2)[1];
 const names = argv.length ? argv : all;
 const CENTRED = ['body', 'head', 'jaw', 'eye', 'shield', 'sac', 'core', 'pack', 'lid', 'fuse'];
@@ -92,11 +97,11 @@ for (const name of names) {
       const gap = Math.max(...[p.lo[0] + twin.hi[0], p.hi[0] + twin.lo[0], ...[1, 2].flatMap((c) => [p.lo[c] - twin.lo[c], p.hi[c] - twin.hi[c]]), p.t[0] + twin.t[0], p.t[1] - twin.t[1], p.t[2] - twin.t[2]].map(Math.abs));
       if (gap > h * 0.02) err.push(`${p.name} and ${twin.name} are not mirror images (${gap.toFixed(2)} m)`);
     }
-    if (name === 'player' && /^arm_/.test(p.name)) {   // the hand is the frontmost piece of the arm
+    if (kind === 'player' && /^arm_/.test(p.name)) {   // the hand is the frontmost piece of the arm
       const hand = p.pts.filter((v) => v[2] > p.hi[2] - 0.15), want = [p.name === 'arm_l' ? GRIP[0] : -GRIP[0], GRIP[1], GRIP[2]], off = Math.hypot(...want.map((w, c) => hand.reduce((m, v) => m + v[c], 0) / hand.length - w));
       if (!(off < 0.12)) err.push(`${p.name}: hand is ${off.toFixed(2)} m away from the grip`);
     }
-    if (FRONT.includes(p.name) && name !== 'player' && z < 0.05) err.push(`${p.name} is not in front (+Z)`);
+    if (FRONT.includes(p.name) && kind !== 'player' && z < 0.05) err.push(`${p.name} is not in front (+Z)`);
     if (/_(l|fl|bl)$/.test(p.name) && x < 0.02) err.push(`${p.name} is not on the left (+X)`);
     if (/_(r|fr|br)$/.test(p.name) && x > -0.02) err.push(`${p.name} is not on the right (-X)`);
     const near = Math.hypot(...[0, 1, 2].map((c) => { return Math.max(p.lo[c] - p.t[c], 0, p.t[c] - p.hi[c]); }));
@@ -108,7 +113,7 @@ for (const name of names) {
     const foot = Math.max(...pts.filter((p) => p[1] < 0.15).map((p) => Math.hypot(p[0], p[2]))); if (foot > 1.1) err.push(`footprint ${foot.toFixed(2)}`);
   }
   if (kind === 'weapon') { const len = hi[2] - lo[2]; if (len < 0.68 || len > 1.35) err.push(`length ${len.toFixed(2)}`); if (hi[2] < -lo[2]) err.push('barrel does not point to +Z'); }
-  else if (name === 'enemy_floater') { if (Math.abs((lo[1] + hi[1]) / 2 - 1.2) > 0.15) err.push(`centre at ${((lo[1] + hi[1]) / 2).toFixed(2)}`); }
+  else if (name === 'enemy_floater' || name === 'enemy_wraith') { if (Math.abs((lo[1] + hi[1]) / 2 - 1.2) > 0.15) err.push(`centre at ${((lo[1] + hi[1]) / 2).toFixed(2)}`); }
   else if (Math.abs(lo[1]) > 0.02) err.push(`base at ${lo[1].toFixed(2)}`);
   if (err.length) bad++; total += size;
   console.log(`${err.length ? 'FAIL' : 'ok  '} ${name.padEnd(19)} ${String(tris).padStart(5)} tris  ${(hi[0] - lo[0]).toFixed(2)}x${h.toFixed(2)}x${(hi[2] - lo[2]).toFixed(2)} m  ${(size / 1024).toFixed(0)} KB  ${have.length} parts${err.length ? '\n       ' + err.join('\n       ') : ''}`);

@@ -6,6 +6,7 @@ A roguelike shooter in the browser. You are a small alien in a space suit, alone
 
 - 3 planets, 10 enemy types, 3 bosses
 - 8 weapons, 29 upgrades, and gear that drops from elites, bosses and chests
+- A holiday planet that is open from December to the end of February
 - Split screen co-op for 2 to 4 players
 - Mouse and keyboard, Xbox style gamepads, and touch
 
@@ -47,6 +48,14 @@ On a touch screen the left thumb moves, the right thumb aims and fires.
 Choose Co-op in the menu, press A on every gamepad, then Menu to start. In a game for two, one player can use the keyboard and mouse. Three and four players need gamepads.
 
 Stand next to a downed teammate to get them up.
+
+## Winter holidays
+
+![Santa flies over the holiday planet](docs/screenshots/yulheim.jpg)
+
+From 1 December to the end of February a fourth planet, Yulheim, is in the menu. It is open from the start and does not count for the campaign. You are one of Santa's elves, with snowballs, icicles, candy canes and exploding presents. Santa flies over now and then and drops help. The boss is Baron Humbug, who stole the presents.
+
+To see it at another time of the year, add `?planet=yulheim` to the address.
 
 ## Development
 

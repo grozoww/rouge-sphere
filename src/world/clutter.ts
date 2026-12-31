@@ -89,14 +89,16 @@ export class Clutter {
         if (glows) shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vColor.rgb * vColor.rgb * 1.1;');
       };
       const shape = SHAPES[def.kind](), mesh = new InstancedMesh(shape, mat, def.count), bodies: Body[] = [];
-      shape.computeBoundingSphere();
+      shape.computeBoundingSphere(); shape.computeBoundingBox();
+      const { min, max } = shape.boundingBox!, reach = Math.max(-min.x, max.x, -min.z, max.z);
       const size = shape.boundingSphere!.center.length() + shape.boundingSphere!.radius;
       let n = 0;
       for (let tries = 0; n < def.count && tries < def.count * 4; tries++) {
         if (rng.chance(def.clump)) randomAround(rng, rng.pick(clumps), 0, 2.6, radius, pos); else randomOnSphere(rng, radius, pos);
-        if (inPool(layout.pools, layout.shape, pos, radius) || layout.pools.some((p) => p.dir.dot(pos) > radius * (p.cosReach - 0.02) && poolDistance(p, layout.shape, pos, radius) < 0.35)) continue;
-        if (layout.obstacles.some((o) => surfaceDistance(o.pos, pos, radius) < o.radius * 0.8)) continue;
         const k = rng.range(def.scale[0], def.scale[1]);
+        // nothing hangs over the edge of a pool
+        if (inPool(layout.pools, layout.shape, pos, radius) || layout.pools.some((p) => p.dir.dot(pos) > radius * (p.cosReach - 0.02) && poolDistance(p, layout.shape, pos, radius) < Math.max(0.35, reach * k))) continue;
+        if (layout.obstacles.some((o) => surfaceDistance(o.pos, pos, radius) < o.radius * 0.8)) continue;
         orient(pos, rotateTangent(anyTangent(pos), pos, rng.range(0, Math.PI * 2)), q).multiply(tilt.setFromEuler(e.set(rng.range(-0.12, 0.12), 0, rng.range(-0.12, 0.12))));
         mesh.setMatrixAt(n, m.compose(pos, q, scale.set(k, k * rng.range(0.8, 1.25), k)));
         mesh.setColorAt(n, color.set(rng.pick(def.colors)).multiplyScalar(rng.range(0.8, 1.15)));

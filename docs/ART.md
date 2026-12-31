@@ -26,6 +26,18 @@
 | boss_hive | 5 | body, head, sac, arm_l, arm_r, leg_l, leg_r |
 | boss_magma | 5.5 | body, head, arm_l, arm_r, leg_l, leg_r, core |
 | boss_frost | 5 | body, head, jaw, wing_l, wing_r, seg_1, seg_2 |
+| player_elf | 1.8 | same parts and hands as player |
+| weapon_* of the holiday planet (snowball icicle cane gift) | length 0.7..1.3 | body |
+| enemy_goblin | 0.95 | body, head, arm_l, arm_r, leg_l, leg_r |
+| enemy_snowman | 1.75 | body, head, arm_l, arm_r |
+| enemy_present | 1.15 | body, lid (joint at the back edge, negative rx opens it), leg_l, leg_r |
+| enemy_yulecat | 1.45 | body, head, tail, leg_fl, leg_fr, leg_bl, leg_br |
+| enemy_wraith | 1.7, floats | body, head, arm_l, arm_r |
+| enemy_krampus, enemy_icegolem | 2.4, 2.7 | body, head, arm_l, arm_r, leg_l, leg_r |
+| boss_humbug | 5.2 | body, head, sac (sack of presents), arm_l, arm_r, leg_l, leg_r |
+| santa_sleigh, santa_gift | 2.4, 0.8 | body |
+| santa_reindeer | 2 | body, leg_fl, leg_fr, leg_bl, leg_br |
+| prop_fir, prop_lavvu, prop_lamp, prop_gifts | 1..4 | one or more meshes, names free |
 | prop_mushroom, prop_fern, prop_pod, prop_rock_moss | 1.2..3.5 | one or more meshes, names free |
 | prop_basalt, prop_vent, prop_bones, prop_obsidian | 1..3.5 | same |
 | prop_crystal, prop_icespike, prop_frozen_tree, prop_rock_ice | 1..3.5 | same |

@@ -3,7 +3,7 @@ import { jolt } from '../core/coop';
 import { directionTo, moveOnSphere, randomAround, rotateTangent, surfaceDistance } from '../core/sphere';
 import type { BossId, EnemyId } from '../core/types';
 import type { Actor } from './actor';
-import { TUNE, WAVES } from './data';
+import { TUNE, WAVES, type BombTune } from './data';
 import type { Brain, EnemySim } from './sim';
 
 const _d = new Vector3(), _p = new Vector3();
@@ -25,8 +25,8 @@ function keepRange(a: Actor, near: number, far: number, dt: number, sim: EnemySi
   }
 }
 
-const grub: Brain = (a, dt, sim) => {
-  const t = TUNE.grub, gap = gapTo(a);
+const biter = (t: { reach: number; windup: number; recover: number }): Brain => (a, dt, sim) => {
+  const gap = gapTo(a);
   if (a.state === 'bite') {
     sim.stop(a, dt); sim.turn(a, a.toPlayer, dt);
     a.wind = clamp01(a.t / t.windup);
@@ -61,8 +61,9 @@ const spitter: Brain = (a, dt, sim) => {
   if (a.cd <= 0 && a.dist < t.far + 1.5) sim.go(a, 'spit');
 };
 
-const hopper: Brain = (a, dt, sim) => {
-  const t = TUNE.hopper;
+interface Leap { max: number; crouch: number; air: number; peak: number; splash: number; recover: number; cooldown: number }
+/** Crouches, jumps to a marked spot, lands on it. `approach` runs between the jumps and calls for the next one. */
+const leaper = (t: Leap, approach: Brain): Brain => (a, dt, sim) => {
   if (a.state === 'crouch') {
     sim.stop(a, dt); sim.turn(a, a.toPlayer, dt, 12);
     a.wind = clamp01(a.t / t.crouch);
@@ -90,27 +91,31 @@ const hopper: Brain = (a, dt, sim) => {
   } else if (a.state === 'land') {
     a.wind = 1 - clamp01(a.t / 0.3);
     if (a.t > t.recover) { a.wind = 0; sim.go(a, 'chase'); }
-  } else {
-    // short hops: rushes forward, then rests for a beat
-    const beat = (a.t * 1.7 + a.seed) % 1, hop = beat < 0.6 ? Math.sin((beat / 0.6) * Math.PI) : 0;
-    a.height = hop * 0.45;
-    sim.walk(a, a.toPlayer, sim.speed(a) * (hop > 0 ? 1.45 : 0.1), dt);
-    if (a.cd <= 0 && a.dist < t.max && a.dist > t.min && hop === 0) { a.height = 0; sim.go(a, 'crouch'); }
-    else if (a.dist <= t.min) { a.cd = Math.min(a.cd, 0.3); if (a.cd <= 0) { a.height = 0; sim.go(a, 'crouch'); } }
-  }
+  } else approach(a, dt, sim);
 };
 
-const brute: Brain = (a, dt, sim) => {
-  const t = TUNE.brute;
+const hopper = leaper(TUNE.hopper, (a, dt, sim) => {
+  const t = TUNE.hopper;
+  // short hops: rushes forward, then rests for a beat
+  const beat = (a.t * 1.7 + a.seed) % 1, hop = beat < 0.6 ? Math.sin((beat / 0.6) * Math.PI) : 0;
+  a.height = hop * 0.45;
+  sim.walk(a, a.toPlayer, sim.speed(a) * (hop > 0 ? 1.45 : 0.1), dt);
+  if (a.cd <= 0 && a.dist < t.max && a.dist > t.min && hop === 0) { a.height = 0; sim.go(a, 'crouch'); }
+  else if (a.dist <= t.min) { a.cd = Math.min(a.cd, 0.3); if (a.cd <= 0) { a.height = 0; sim.go(a, 'crouch'); } }
+});
+
+interface Smash { range: number; windup: number; reach: number; splash: number; recover: number; cooldown: number; /** A ring that runs on from the slam. */ ring?: { damage: number; speed: number; max: number; slow: number } }
+const smasher = (t: Smash, debris: string): Brain => (a, dt, sim) => {
   if (a.state === 'wind') {
     sim.stop(a, dt);
     a.wind = clamp01(a.t / t.windup);
     if (a.t < t.windup) return;
     sim.hitCircle(a.target, t.splash * a.size, a.def.damage * a.power);
     sim.ctx.vfx.ring(a.target, t.splash * a.size, a.def.color, 0.35);
-    sim.ctx.vfx.burst(a.target, { color: '#c9b08a', count: 14, speed: 5 });
+    sim.ctx.vfx.burst(a.target, { color: debris, count: 14, speed: 5 });
     sim.ctx.audio.play('explosion', { pos: a.target, volume: 0.5, pitch: 0.7 });
     jolt(sim.ctx, 0.25, a.pos, 12);
+    if (t.ring) sim.shockwave(a, t.ring.damage, t.ring.speed, t.ring.max, t.ring.slow);
     a.wind = 0; a.strike = 1;
     sim.go(a, 'recover');
   } else if (a.state === 'recover') {
@@ -128,8 +133,8 @@ const brute: Brain = (a, dt, sim) => {
   }
 };
 
-const dasher: Brain = (a, dt, sim) => {
-  const t = TUNE.dasher;
+interface Charge { range: number; windup: number; speed: number; length: number; recover: number; stun: number; cooldown: number; /** Below this share of health it charges twice in a row. */ again?: number }
+const charger = (t: Charge): Brain => (a, dt, sim) => {
   if (a.state === 'wind') {
     sim.stop(a, dt);
     // follows the player at first, then commits
@@ -153,7 +158,10 @@ const dasher: Brain = (a, dt, sim) => {
     } else if (a.t > t.length / t.speed) { a.strike = 0; sim.go(a, 'recover'); }
   } else if (a.state === 'stun' || a.state === 'recover') {
     sim.stop(a, dt, 6);
-    if (a.t > (a.state === 'stun' ? t.stun : t.recover)) { a.cd = t.cooldown; sim.go(a, 'chase'); }
+    if (a.t < (a.state === 'stun' ? t.stun : t.recover)) return;
+    // a wall ends the row as well
+    if (a.state === 'recover' && a.n === 0 && a.hp < a.maxHp * (t.again ?? 0)) { a.n = 1; sim.ctx.audio.play('telegraph', { pos: a.pos }); sim.go(a, 'wind'); }
+    else { a.n = 0; a.cd = t.cooldown; sim.go(a, 'chase'); }
   } else {
     // approaches in a curve, so it does not queue up behind the swarm
     const bend = clamp01((a.dist - 5) / 8) * 0.6 * a.side;
@@ -162,8 +170,7 @@ const dasher: Brain = (a, dt, sim) => {
   }
 };
 
-const bomber: Brain = (a, dt, sim) => {
-  const t = TUNE.bomber;
+const walkingBomb = (t: BombTune, approach?: Brain): Brain => (a, dt, sim) => {
   if (a.state === 'fuse' || a.state === 'boom') {
     a.wind = clamp01(a.t / t.fuse);
     sim.stop(a, dt, 14); sim.turn(a, a.toPlayer, dt);
@@ -172,7 +179,7 @@ const bomber: Brain = (a, dt, sim) => {
     a.state = 'boom';
     sim.detonate(a);
   } else {
-    sim.walk(a, a.toPlayer, sim.speed(a), dt);
+    if (approach) approach(a, dt, sim); else sim.walk(a, a.toPlayer, sim.speed(a), dt);
     if (a.dist < t.trigger * a.size) {
       sim.ctx.vfx.telegraph(a.pos, t.splash * a.size, t.fuse, a.def.color);
       sim.ctx.audio.play('telegraph', { pos: a.pos, pitch: 1.4 });
@@ -324,4 +331,72 @@ function fireBeam(a: Actor, sim: EnemySim) {
   }
 }
 
-export const BRAINS: Record<Exclude<EnemyId, BossId>, Brain> = { grub, spitter, hopper, brute, dasher, bomber, shielder, burrower, broodmother, floater };
+// ------------------------------------------------------------------ the holiday planet
+/** Two snowballs, one where the player runs to and one where they are now. They slow on a hit. */
+const snowman: Brain = (a, dt, sim) => {
+  const t = TUNE.snowman;
+  a.strike = Math.max(0, a.strike - dt * 4);
+  if (a.state !== 'throw') {
+    keepRange(a, t.near, t.far, dt, sim);
+    if (a.cd <= 0 && a.dist < t.far + 1.5) { a.n = 0; sim.go(a, 'throw'); }
+    return;
+  }
+  sim.stop(a, dt); sim.turn(a, a.toPlayer, dt);
+  const next = t.windup + a.n * t.gap;
+  a.wind = clamp01(1 - (next - a.t) / (a.n ? t.gap : t.windup));
+  if (a.t < next) return;
+  sim.predict(a, a.target, a.n % 2 ? 0 : t.lead);
+  sim.lob(a, a.target, t.speed, a.def.damage, t.splash, t.arc, 'snow', 'freeze');
+  sim.ctx.audio.play('enemy_shoot', { pos: a.pos, pitch: 0.8 });
+  a.wind = 0; a.strike = 1;
+  if (++a.n < t.balls) return;
+  a.cd = t.cooldown * sim.ctx.rng.range(0.85, 1.25);
+  sim.go(a, 'chase');
+};
+
+/** Circles its prey just out of reach, then pounces. */
+const yulecat = leaper(TUNE.yulecat, (a, dt, sim) => {
+  const t = TUNE.yulecat, off = sim.hunt ? 1 : Math.max(-1, Math.min(1, (a.dist - t.orbit) / 3));
+  if (a.blockedByWall) a.side = -a.side;
+  sim.walk(a, rotateTangent(_d.copy(a.toPlayer), a.pos, (Math.PI / 2) * a.side * (1 - off)), sim.speed(a), dt);
+  if (a.cd <= 0 && a.dist < t.max) sim.go(a, 'crouch');
+});
+
+/** Lies in the snow like a lost present, until somebody comes close, shoots at it, or it gets bored. */
+const present = walkingBomb(TUNE.present, (a, dt, sim) => {
+  const t = TUNE.present;
+  if (a.n === 0) {
+    sim.stop(a, dt);
+    if (a.dist < t.wake || a.t > t.nap || a.hp < a.maxHp || sim.hunt) { a.n = 1; a.strike = 1; }
+    return;
+  }
+  a.strike = Math.max(0, a.strike - dt * 3);
+  sim.walk(a, a.toPlayer, sim.speed(a), dt);
+});
+
+/** Floats over everything and throws a fan of ice that chills. */
+const wraith: Brain = (a, dt, sim) => {
+  const t = TUNE.wraith;
+  a.strike = Math.max(0, a.strike - dt * 3);
+  if (a.state !== 'cast') {
+    keepRange(a, t.near, t.far, dt, sim);
+    if (a.cd <= 0 && a.dist < t.far + 2) { sim.ctx.audio.play('telegraph', { pos: a.pos, pitch: 1.3, volume: 0.7 }); sim.go(a, 'cast'); }
+    return;
+  }
+  sim.stop(a, dt, 5);
+  // the fan stops turning before it flies, so a step to the side is enough
+  if (a.t < t.windup * 0.7) sim.turn(a, a.toPlayer, dt, 6);
+  a.wind = clamp01(a.t / t.windup);
+  const angle = (i: number) => (i / (t.shards - 1) - 0.5) * t.arc;
+  for (let i = 0; i < t.shards; i++) sim.fx.line(a.pos, rotateTangent(_d.copy(a.fwd), a.pos, angle(i)), 5, 0.35, a.wind, a.def.color);
+  if (a.t < t.windup) return;
+  for (let i = 0; i < t.shards; i++) sim.shoot(a, rotateTangent(_d.copy(a.fwd), a.pos, angle(i)), t.speed, t.range, a.def.damage, 'shard', { scale: 1.3, radius: 0.28, status: 'freeze' });
+  sim.ctx.audio.play('enemy_shoot', { pos: a.pos, pitch: 1.3 });
+  a.wind = 0; a.strike = 1; a.cd = t.cooldown * sim.ctx.rng.range(0.9, 1.3);
+  sim.go(a, 'chase');
+};
+
+export const BRAINS: Record<Exclude<EnemyId, BossId>, Brain> = {
+  grub: biter(TUNE.grub), spitter, hopper, brute: smasher(TUNE.brute, '#c9b08a'), dasher: charger(TUNE.dasher), bomber: walkingBomb(TUNE.bomber), shielder, burrower, broodmother, floater,
+  goblin: biter(TUNE.goblin), snowman, present, yulecat, wraith, krampus: charger(TUNE.krampus), icegolem: smasher(TUNE.icegolem, '#e4f0ff'),
+};

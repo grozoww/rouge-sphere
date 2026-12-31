@@ -1,6 +1,6 @@
 import GUI from 'lil-gui';
-import { PLANETS, PLANET_ORDER } from '../core/planets';
-import { BOSS_IDS, ENEMY_IDS, GEAR_SLOTS, RARITIES, WEAPON_IDS, type Ctx, type EnemyId, type GameState, type GearSlot, type PlanetId, type Rarity, type WeaponId } from '../core/types';
+import { PLANETS } from '../core/planets';
+import { BOSS_IDS, ENEMY_IDS, GEAR_SLOTS, PLANET_IDS, RARITIES, WEAPON_IDS, type Ctx, type EnemyId, type GameState, type GearSlot, type PlanetId, type Rarity, type WeaponId } from '../core/types';
 import { h } from './dom';
 import { hint } from './hints';
 import { ENEMY_NAME, RARITY_NAME, SLOT_NAME } from './names';
@@ -111,9 +111,9 @@ export function createDebug(ctx: Ctx) {
 
     const run = gui.addFolder('Run');
     run.add(o, 'skipWave').name('Skip wave');
-    run.add(o, 'wave', 1, Math.max(...PLANET_ORDER.map((p) => PLANETS[p].waves)), 1).name('Wave');
+    run.add(o, 'wave', 1, Math.max(...PLANET_IDS.map((p) => PLANETS[p].waves)), 1).name('Wave');
     run.add(o, 'jump').name('Jump to wave');
-    run.add(o, 'planet', flip(PLANET_ORDER, (id) => PLANETS[id].name)).name('Planet');
+    run.add(o, 'planet', flip(PLANET_IDS, (id) => PLANETS[id].name)).name('Planet');
     run.add(o, 'fresh').name('Start a new run there');
     run.add(o, 'travel').name('Go there, keep the build');
     run.add(o, 'unlock').name('Unlock all planets');
