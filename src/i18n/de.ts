@@ -156,7 +156,7 @@ export const de: Texts = {
     gamepad: 'Gamepad', gamepadNote: 'Jedes Pad im Xbox-Stil. Drück eine Taste, um es zu wecken.',
     touch: 'Touch', touchNote: 'Die Sticks erscheinen dort, wo deine Daumen landen.',
     move: 'Laufen', aim: 'Zielen', fire: 'Schießen', dash: 'Dash durch Gefahr', switchGun: 'Waffe wechseln', gear: 'Ausrüstung und Werte', debug: 'Debug-Panel',
-    nextGun: 'Nächste oder vorige Waffe', pickGun: 'Waffe wählen', menus: 'Wählen und zurück in Menüs', reroll: 'Neue Karten, Ausrüstung verschrotten',
+    nextGun: 'Nächste oder vorige Waffe', menus: 'Wählen und zurück in Menüs', reroll: 'Neue Karten, Ausrüstung verschrotten',
     aimFire: 'Zielen und schießen', nearest: 'Auf den nächsten Gegner zielen',
     mouseMove: 'Bewegen', holdLeft: 'Links halten', wheel: 'Mausrad', leftThumb: 'Linker Daumen', rightThumb: 'Rechter Daumen', thumbOff: 'Rechter Daumen weg', bigButton: 'Großer Knopf', tapGun: 'Waffe antippen', topRight: 'Oben rechts',
   },

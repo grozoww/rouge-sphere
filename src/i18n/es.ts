@@ -160,7 +160,7 @@ export const es: Texts = {
     gamepad: 'Mando', gamepadNote: 'Cualquier mando tipo Xbox. Pulsa un botón para despertarlo.',
     touch: 'Táctil', touchNote: 'Los sticks aparecen donde pones los pulgares.',
     move: 'Moverse', aim: 'Apuntar', fire: 'Disparar', dash: 'Impulso a través del peligro', switchGun: 'Cambiar de arma', gear: 'Equipo y estadísticas', debug: 'Panel de depuración',
-    nextGun: 'Arma siguiente o anterior', pickGun: 'Elegir arma', menus: 'Elegir y volver en los menús', reroll: 'Otras cartas, desguazar equipo',
+    nextGun: 'Arma siguiente o anterior', menus: 'Elegir y volver en los menús', reroll: 'Otras cartas, desguazar equipo',
     aimFire: 'Apuntar y disparar', nearest: 'Apuntar al enemigo más cercano',
     mouseMove: 'Mover', holdLeft: 'Mantén el izquierdo', wheel: 'Rueda', leftThumb: 'Pulgar izquierdo', rightThumb: 'Pulgar derecho', thumbOff: 'Suelta el pulgar derecho', bigButton: 'Botón grande', tapGun: 'Toca un arma', topRight: 'Arriba a la derecha',
   },

@@ -23,7 +23,7 @@
 | Aim | Mouse | Right stick | Right thumb |
 | Fire | Left button | RT | Right thumb |
 | Dash | Space | A or LT | Big button |
-| Switch weapon | 1, 2, 3 or wheel | LB, RB or d-pad | Tap a weapon |
+| Switch weapon | 1, 2, 3 or wheel | LB, RB or d-pad left, right | Tap a weapon |
 | Gear and stats | Tab | Y or View | Top right |
 | Pause | Esc | Menu | Top right |
 | Fullscreen | F | | |

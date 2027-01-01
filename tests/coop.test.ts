@@ -69,6 +69,24 @@ describe('gamepads', () => {
     for (const s of seats) s.poll(all);
     expect(seats[2]!.justPressed('Space')).toBe(false);
   });
+  test('shoulder buttons and the d-pad go through the weapons one by one', () => {
+    const p = pad(0), f = fakeCtx(), w = f.ctx.weapons;
+    vi.stubGlobal('navigator', { getGamepads: () => [p] });
+    w.give('pulse'); w.give('rail'); w.setActive(0);
+    const seat = new SeatInput({} as Input, 0, view);
+    const turn = (b: number) => [1, 2, 3].map(() => {
+      // held for two frames: one press is one step
+      for (const pressed of [true, true, false]) {
+        p.buttons[b] = { pressed, value: +pressed };
+        seat.poll(new Set([0]));
+        f.input.wheel = seat.wheel;
+        f.run(1 / 60);
+      }
+      return w.active;
+    });
+    for (const b of [PAD.RB, PAD.RIGHT]) expect(turn(b)).toEqual([1, 2, 0]);
+    for (const b of [PAD.LB, PAD.LEFT]) expect(turn(b)).toEqual([2, 1, 0]);
+  });
   test('a free pad takes over a lost seat, the pad of a teammate does not', () => {
     const pads = [pad(0), pad(1), pad(2)];
     vi.stubGlobal('navigator', { getGamepads: () => pads });
