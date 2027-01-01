@@ -6,7 +6,7 @@ import type { Actor } from './actor';
 import { TUNE, WAVES } from './data';
 import type { Brain, EnemySim } from './sim';
 
-const _d = new Vector3(), _p = new Vector3();
+const _d = new Vector3(), _p = new Vector3(), _e = new Vector3();
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
 /** Attack states end by calling `rest`. */
@@ -333,10 +333,59 @@ const titan: Attacks = {
   },
 };
 
+// ------------------------------------------------------------------ king
+const K = TUNE.boss_king;
+const king: Attacks = {
+  rush: rush(K.rush),
+  slam: slam(K.slam),
+  /** Rays of light that turn like the spokes of a wheel. The first ones leave a gap where the player stands. */
+  rays: {
+    weight: 4,
+    start(a, sim) {
+      a.side = sim.ctx.rng.chance(0.5) ? 1 : -1;
+      rotateTangent(a.dir.copy(a.toPlayer), a.pos, Math.PI / (a.phase === 2 ? K.rays.count2 : K.rays.count));
+      sim.ctx.audio.play('telegraph', { pos: a.pos, pitch: 0.7 });
+    },
+    run(a, dt, sim) {
+      const r = K.rays, late = a.phase === 2, count = late ? r.count2 : r.count, lit = clock(a) >= r.warn, { radius } = sim.ctx.world;
+      sim.stop(a, dt, 14);
+      a.wind = lit ? 0 : clock(a) / r.warn;
+      a.strike = lit ? 1 : 0;
+      if (lit) { rotateTangent(a.dir, a.pos, a.side * r.turn * dt); a.fwd.copy(a.dir); } else sim.turn(a, a.dir, dt);
+      if (lit && a.n === 0) { a.n = 1; sim.ctx.audio.play('shoot_rail', { pos: a.pos, pitch: 0.6 }); quake(sim.ctx, 0.3); }
+      const flash = lit && (a.cd -= dt) <= 0;
+      if (flash) a.cd = 0.05;
+      for (let i = 0; i < count; i++) {
+        rotateTangent(_d.copy(a.dir), a.pos, (i * Math.PI * 2) / count);
+        sim.fx.line(a.pos, _d, r.length, r.width * 2, lit ? 1 : a.wind, a.def.color);
+        if (!lit) continue;
+        sim.hitLine(a, _d, r.length, r.width, r.damage);
+        if (flash) sim.ctx.vfx.beam(_p.copy(a.pos).setLength(radius + 1.8), sim.point(a.pos, _d, r.length, _e).setLength(radius + 0.9), { color: a.def.color, width: 0.4, duration: 0.11 });
+      }
+      if (clock(a) > r.warn + (late ? r.time2 : r.time)) rest(a, sim);
+    },
+  },
+  /** Calls archers and rats out of the walls. */
+  guard: {
+    weight: 2.5,
+    start: (a, sim) => { sim.ctx.vfx.ring(a.pos, 4.5, a.def.color, 1); sim.ctx.audio.play('boss_roar', { pos: a.pos, volume: 0.6, pitch: 1.2 }); },
+    run(a, dt, sim) {
+      const g = K.guard, late = a.phase === 2;
+      sim.stop(a, dt); sim.turn(a, a.toPlayer, dt);
+      a.wind = clamp01(clock(a) / g.warn);
+      if (clock(a) < g.warn) return;
+      for (let i = late ? g.archers2 : g.archers; i > 0; i--) sim.birth(a, g.maxChildren, WAVES.addsAlive, 'archer');
+      for (let i = late ? g.births2 : g.births; i > 0; i--) sim.birth(a, g.maxChildren, WAVES.addsAlive);
+      rest(a, sim);
+    },
+  },
+};
+
 export const BOSS_BRAINS: Record<BossId, Brain> = {
   boss_hive: boss(hive, { rest: H.rest, contact: H.contact, keep: 4 }),
   boss_magma: boss(magma, { rest: M.rest, contact: M.contact, keep: 4 }),
   boss_frost: boss(frost, { rest: F.rest, contact: F.contact, keep: 7 }),
   boss_humbug: boss(humbug, { rest: B.rest, contact: B.contact, keep: 4.5 }),
   boss_titan: boss(titan, { rest: T.rest, contact: T.contact, keep: 4.5 }),
+  boss_king: boss(king, { rest: K.rest, contact: K.contact, keep: 4.5 }),
 };

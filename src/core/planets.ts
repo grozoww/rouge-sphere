@@ -29,6 +29,13 @@ export const PLANETS: Record<PlanetId, PlanetDef> = {
     radius: 36, waves: 8, boss: 'boss_frost', difficulty: 2.6,
     roster: ['hopper', 'dasher', 'shielder', 'floater', 'burrower', 'brute', 'broodmother', 'spitter'], color: '#7fd4ff',
   },
+  arkholm: {
+    ...CAMPAIGN,
+    id: 'arkholm',
+    radius: 48, waves: 8, boss: 'boss_king', difficulty: 3,
+    roster: ['rat', 'archer', 'shielder', 'gargoyle', 'bomber', 'knight'], color: '#b08cff',
+    swarm: 'rat',
+  },
   yulheim: {
     id: 'yulheim',
     radius: 31, waves: 7, boss: 'boss_humbug', difficulty: 1.1,
@@ -37,7 +44,7 @@ export const PLANETS: Record<PlanetId, PlanetDef> = {
   },
 };
 /** The campaign, in the order of the journey. */
-export const PLANET_ORDER: PlanetId[] = ['mossara', 'ruinara', 'cindral', 'glacius'];
+export const PLANET_ORDER: PlanetId[] = ['mossara', 'ruinara', 'cindral', 'glacius', 'arkholm'];
 /** Where the journey goes from here; nothing after the last planet and after the holiday planet. */
 export function planetAfter(id: PlanetId): PlanetId | undefined {
   const i = PLANET_ORDER.indexOf(id);

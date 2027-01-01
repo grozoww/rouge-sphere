@@ -24,7 +24,7 @@ describe.each(PLANET_IDS)('%s', (id) => {
 
   test('props stand apart, on the surface, away from the start and from pools', () => {
     for (const { obstacles, props: all, pools, rooms } of layouts) {
-      const props = all.filter((p) => p.kind < FOOT.length), walls = obstacles.length - props.length;
+      const props = all.filter((p) => theme.layout.propWeights[p.kind]! > 0), walls = obstacles.length - props.length;
       if (rooms.length) expect(walls).toBeGreaterThan(500); else { expect(walls).toBe(0); expect(props.length).toBe(all.length); }
       expect(obstacles.length).toBeGreaterThan(60);
       obstacles.forEach((a, n) => {
@@ -82,15 +82,15 @@ describe.each(PLANET_IDS)('%s', (id) => {
   });
 });
 
-describe('rooms of Ruinara', () => {
-  const R = PLANETS.ruinara.radius, plans = [1, 2, 3, 4, 5, 6].map((s) => makeLayout(s, THEMES.ruinara, R, FOOT)), start = new Vector3(0, R, 0);
+describe.each(['ruinara', 'arkholm'] as const)('rooms of %s', (id) => {
+  const R = PLANETS[id].radius, plans = [1, 2, 3, 4, 5, 6].map((s) => makeLayout(s, THEMES[id], R, FOOT)), start = new Vector3(0, R, 0);
   const grids = new Map(plans.map((l) => [l, new ObstacleGrid(l.obstacles, R)]));
   const inWall = (l: (typeof plans)[number], p: Vector3, body: number) => grids.get(l)!.around(p).some((o) => o.pos.distanceTo(p) < o.radius + body);
 
   test('walls have no holes, doors are wide, and the goal rooms are free in the middle', () => {
     for (const l of plans) {
       const walled = l.rooms.filter((r) => r.walled), free = l.rooms.filter((r) => r.free);
-      expect(walled.length).toBe(THEMES.ruinara.layout.rooms!.count - THEMES.ruinara.layout.rooms!.squares);
+      expect(walled.length).toBe(THEMES[id].layout.rooms!.count - THEMES[id].layout.rooms!.squares);
       expect(free.length).toBeGreaterThanOrEqual(8);
       for (const r of free) expect(inWall(l, r.pos, 7)).toBe(false);
       for (const r of walled) {

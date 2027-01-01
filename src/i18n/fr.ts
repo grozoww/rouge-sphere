@@ -20,14 +20,16 @@ const enemy: Record<EnemyId, string> = {
   goblin: 'Gobelin de Noël', snowman: 'Bonhomme de neige', present: 'Cadeau piégé', yulecat: 'Chat de Yule', wraith: 'Spectre de givre', krampus: 'Krampus', icegolem: 'Golem de glace',
   boss_humbug: 'Baron Balivernes',
   mask: 'Masque du temple', sentinel: 'Sentinelle de pierre', totem: 'Totem', boss_titan: 'Titan du Temple',
+  rat: 'Rat des cryptes', archer: 'Arbalétrier mort', gargoyle: 'Gargouille', knight: 'Chevalier noir', boss_king: 'Roi maudit',
 };
 /** For the start of a sentence. */
-const theBoss: Record<BossId, string> = { boss_hive: 'La Matriarche de la Ruche', boss_magma: 'Le Colosse de Magma', boss_frost: 'Le Wyrm de Givre', boss_humbug: 'Le Baron Balivernes', boss_titan: 'Le Titan du Temple' };
+const theBoss: Record<BossId, string> = { boss_hive: 'La Matriarche de la Ruche', boss_magma: 'Le Colosse de Magma', boss_frost: 'Le Wyrm de Givre', boss_humbug: 'Le Baron Balivernes', boss_titan: 'Le Titan du Temple', boss_king: 'Le Roi maudit' };
 const planets: PlanetTexts = {
   mossara: { name: 'Mossara', tagline: 'La jungle qui respire', about: 'Des champignons lumineux, une brume tiède et une ruche qui t’a repéré.' },
   ruinara: { name: 'Ruinara', tagline: 'Le temple englouti', about: 'La jungle a repris cette cité. Certaines statues ne font que dormir.' },
   cindral: { name: 'Cindral', tagline: 'La fournaise fendue', about: 'Du basalte noir sur un noyau en fusion. Regarde où tu marches.' },
   glacius: { name: 'Glacius', tagline: 'L’éclat silencieux', about: 'Du cristal et une lumière morte. La glace est fine, et quelque chose nage dessous.' },
+  arkholm: { name: 'Arkholm', tagline: 'Le dernier château', about: 'Le roi a volé la lumière et fermé les portes. Ses gardes ne dorment jamais, car ils sont morts.' },
   yulheim: { name: 'Yulheim', tagline: 'La plus longue nuit', about: 'Quelqu’un a volé les cadeaux. Le Père Noël envoie ses meilleurs elfes. Attention au chocolat chaud.' },
 };
 const weapons: WeaponTexts = {
@@ -190,6 +192,7 @@ export const fr: Texts = {
   goals: {
     beacons: (count) => `Allume ${count} balises`, cells: (count) => `Porte ${count} cellules au quai`,
     signs: 'Marche sur les signes dans l’ordre où ils brillent', plates: (count) => `Enfonce les ${count} dalles en même temps`, carryStone: 'Apporte-la sur une dalle', wrong: 'Mauvais signe', watch: 'Regarde encore l’ordre',
+    light: (count) => `Guide la lumière par les ${count} miroirs jusqu’à la porte`, turnMirror: 'Reste ici pour tourner le miroir', shut: 'La porte reste fermée', darkMirror: 'La lumière doit toucher chaque miroir',
     shipHere: 'Ton vaisseau est là', shipRun: 'Cours avant que les coffres ne tombent', carry: 'Apporte-la au quai', throwIt: 'lancer', stand: 'Place-toi dans le cercle', poor: 'Pas assez',
     altar: { blood: 'Autel du sang', duel: 'Autel du duel', greed: 'Autel de l’avidité', trade: 'Autel du troc' },
     offer: {

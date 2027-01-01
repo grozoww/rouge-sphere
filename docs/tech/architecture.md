@@ -65,7 +65,7 @@ Every push to `main` builds the site and the game and puts them on GitHub Pages 
 
 ## Planets with walls
 
-Only Ruinara now. To get another one, give its theme a `layout.rooms` (see `RoomPlan` in `src/world/rooms.ts`).
+Ruinara and Arkholm. To get another one, give its theme a `layout.rooms` (see `RoomPlan` in `src/world/rooms.ts`).
 
 | Part | File | What it does |
 |---|---|---|

@@ -35,6 +35,10 @@
 | enemy_wraith | 1.7, floats | body, head, arm_l, arm_r |
 | enemy_krampus, enemy_icegolem | 2.4, 2.7 | body, head, arm_l, arm_r, leg_l, leg_r |
 | boss_humbug | 5.2 | body, head, sac (sack of presents), arm_l, arm_r, leg_l, leg_r |
+| enemy_rat | 0.6 | body, head, tail |
+| enemy_archer, enemy_knight | 1.85, 2.45 | body, head, arm_l, arm_r, leg_l, leg_r, weapon (both hands hold it; its joint is at the height of the shoulders, so it turns with the arms) |
+| enemy_gargoyle | 1.8 | body, head, wing_l, wing_r |
+| boss_king | 5.7 | body, head, arm_l, arm_r, leg_l, leg_r, core, weapon (same as the knight) |
 | santa_sleigh, santa_gift | 2.4, 0.8 | body |
 | santa_reindeer | 2 | body, leg_fl, leg_fr, leg_bl, leg_br |
 | prop_fir, prop_lavvu, prop_lamp, prop_gifts | 1..4 | one or more meshes, names free |
@@ -43,12 +47,17 @@
 | prop_crystal, prop_icespike, prop_frozen_tree, prop_rock_ice | 1..3.5 | same |
 | prop_column, prop_gate, prop_idol, prop_obelisk | 1.5..4 | same |
 | prop_wall, prop_wall_broken, prop_pillar | 2.5, 2.3, 3 | same. A piece of wall is 2.2 m long and lies along X |
+| prop_armor, prop_brazier, prop_barrels, prop_cypress | 1.75..3.4 | same |
+| prop_keep_wall, prop_keep_wall_banner, prop_keep_pillar | 2.6, 2.6, 3.3 | same. Walls as above |
 | goal_beacon | 3.3 | body, crystal (spins) |
 | goal_altar | 3 | body, orb (spins) |
 | goal_cell, goal_dock, goal_ship | 1, 1.5, 2.9 | body |
 | goal_sign | 2.9 | body, glyph_1 to glyph_4 (the game shows one of them) |
 | goal_plate | 0.8 | body, plate (goes down) |
 | goal_stone | 1 | body |
+| goal_lamp | 3 | body. Its light is 1.6 m high, as in the mirror and the gate |
+| goal_mirror | 2.5 | body, mirror and pointer (both turn, and look along -Y in Blender) |
+| goal_gate | 3.5 | body, grid (goes up) |
 | pickup_scrap, pickup_health, pickup_chest | 0.4, 0.5, 0.8 | body; the chest also has lid |
 
 Prop footprint radius at ground level about 0.7 (trunk / base); the top may be wider.

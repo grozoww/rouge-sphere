@@ -13,14 +13,16 @@ const enemy: Record<EnemyId, string> = {
   goblin: 'Julkobold', snowman: 'Schneemann', present: 'Tickendes Geschenk', yulecat: 'Julkatze', wraith: 'Frostgeist', krampus: 'Krampus', icegolem: 'Eisgolem',
   boss_humbug: 'Baron Humbug',
   mask: 'Tempelmaske', sentinel: 'Steinwächter', totem: 'Totem', boss_titan: 'Tempeltitan',
+  rat: 'Gruftratte', archer: 'Toter Schütze', gargoyle: 'Gargoyle', knight: 'Schwarzer Ritter', boss_king: 'Verfluchter König',
 };
 /** For the start of a sentence. */
-const theBoss: Record<BossId, string> = { boss_hive: 'Die Schwarmmatriarchin', boss_magma: 'Der Magmakoloss', boss_frost: 'Der Frostwyrm', boss_humbug: 'Baron Humbug', boss_titan: 'Der Tempeltitan' };
+const theBoss: Record<BossId, string> = { boss_hive: 'Die Schwarmmatriarchin', boss_magma: 'Der Magmakoloss', boss_frost: 'Der Frostwyrm', boss_humbug: 'Baron Humbug', boss_titan: 'Der Tempeltitan', boss_king: 'Der Verfluchte König' };
 const planets: PlanetTexts = {
   mossara: { name: 'Mossara', tagline: 'Der atmende Dschungel', about: 'Leuchtende Pilze, warmer Nebel und ein Schwarm, der dich bemerkt hat.' },
   ruinara: { name: 'Ruinara', tagline: 'Der verschlungene Tempel', about: 'Der Dschungel hat sich diese Stadt zurückgeholt. Manche Statuen schlafen nur.' },
   cindral: { name: 'Cindral', tagline: 'Der geborstene Ofen', about: 'Schwarzer Basalt über einem glühenden Kern. Pass auf, wohin du trittst.' },
   glacius: { name: 'Glacius', tagline: 'Der stille Splitter', about: 'Kristall und totes Licht. Das Eis ist dünn, und darunter schwimmt etwas.' },
+  arkholm: { name: 'Arkholm', tagline: 'Die letzte Burg', about: 'Der König hat das Licht gestohlen und die Tore verschlossen. Seine Wachen schlafen nie, denn sie sind tot.' },
   yulheim: { name: 'Yulheim', tagline: 'Die längste Nacht', about: 'Jemand hat die Geschenke gestohlen. Santa schickt seine besten Elfen los. Vorsicht, heißer Kakao.' },
 };
 const weapons: WeaponTexts = {
@@ -182,6 +184,7 @@ export const de: Texts = {
   goals: {
     beacons: (count) => `Entzünde ${count} Leuchtfeuer`, cells: (count) => `Trage ${count} Zellen zum Dock`,
     signs: 'Betritt die Zeichen in der Reihenfolge, in der sie aufleuchten', plates: (count) => `Drücke alle ${count} Platten gleichzeitig`, carryStone: 'Bring ihn auf eine Platte', wrong: 'Falsches Zeichen', watch: 'Achte noch einmal auf die Reihenfolge',
+    light: (count) => `Lenke das Licht über alle ${count} Spiegel zum Tor`, turnMirror: 'Steh hier, um den Spiegel zu drehen', shut: 'Das Tor bleibt zu', darkMirror: 'Das Licht muss jeden Spiegel berühren',
     shipHere: 'Dein Schiff ist da', shipRun: 'Lauf hin, bevor die Kisten weg sind', carry: 'Bring sie zum Dock', throwIt: 'werfen', stand: 'Stell dich in den Kreis', poor: 'Reicht nicht',
     altar: { blood: 'Blutaltar', duel: 'Duellaltar', greed: 'Gieraltar', trade: 'Tauschaltar' },
     offer: {

@@ -16,14 +16,16 @@ const enemy: Record<EnemyId, string> = {
   goblin: 'Goblin navideño', snowman: 'Muñeco de nieve', present: 'Regalo bomba', yulecat: 'Gato de Yule', wraith: 'Espectro helado', krampus: 'Krampus', icegolem: 'Gólem de hielo',
   boss_humbug: 'Barón Paparruchas',
   mask: 'Máscara del templo', sentinel: 'Centinela de piedra', totem: 'Tótem', boss_titan: 'Titán del Templo',
+  rat: 'Rata de cripta', archer: 'Ballestero muerto', gargoyle: 'Gárgola', knight: 'Caballero negro', boss_king: 'Rey Maldito',
 };
 /** For the start of a sentence. */
-const theBoss: Record<BossId, string> = { boss_hive: 'La Matriarca de la Colmena', boss_magma: 'El Coloso de Magma', boss_frost: 'La Sierpe de Hielo', boss_humbug: 'El Barón Paparruchas', boss_titan: 'El Titán del Templo' };
+const theBoss: Record<BossId, string> = { boss_hive: 'La Matriarca de la Colmena', boss_magma: 'El Coloso de Magma', boss_frost: 'La Sierpe de Hielo', boss_humbug: 'El Barón Paparruchas', boss_titan: 'El Titán del Templo', boss_king: 'El Rey Maldito' };
 const planets: PlanetTexts = {
   mossara: { name: 'Mossara', tagline: 'La jungla que respira', about: 'Hongos brillantes, niebla tibia y una colmena que ya te ha visto.' },
   ruinara: { name: 'Ruinara', tagline: 'El templo devorado', about: 'La jungla recuperó esta ciudad. Algunas estatuas solo duermen.' },
   cindral: { name: 'Cindral', tagline: 'El horno agrietado', about: 'Basalto negro sobre un núcleo fundido. Mira dónde pisas.' },
   glacius: { name: 'Glacius', tagline: 'El fragmento silencioso', about: 'Cristal y luz muerta. El hielo es fino y algo nada debajo.' },
+  arkholm: { name: 'Arkholm', tagline: 'El último castillo', about: 'El rey robó la luz y cerró las puertas. Su guardia nunca duerme, porque está muerta.' },
   yulheim: { name: 'Yulheim', tagline: 'La noche más larga', about: 'Alguien robó los regalos. Santa envía a sus mejores elfos a buscarlos. Cuidado con el chocolate caliente.' },
 };
 const weapons: WeaponTexts = {
@@ -186,6 +188,7 @@ export const es: Texts = {
   goals: {
     beacons: (count) => `Enciende ${count} balizas`, cells: (count) => `Lleva ${count} células al muelle`,
     signs: 'Pisa los signos en el orden en que brillan', plates: (count) => `Pisa las ${count} losas a la vez`, carryStone: 'Llévala a una losa', wrong: 'Signo equivocado', watch: 'Mira el orden otra vez',
+    light: (count) => `Lleva la luz por los ${count} espejos hasta la puerta`, turnMirror: 'Quédate aquí para girar el espejo', shut: 'La puerta sigue cerrada', darkMirror: 'La luz debe tocar todos los espejos',
     shipHere: 'Tu nave ha llegado', shipRun: 'Corre antes de que se pierdan los cofres', carry: 'Llévala al muelle', throwIt: 'lanzar', stand: 'Ponte en el círculo', poor: 'No te alcanza',
     altar: { blood: 'Altar de sangre', duel: 'Altar de duelo', greed: 'Altar de codicia', trade: 'Altar de trueque' },
     offer: {

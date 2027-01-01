@@ -6,10 +6,10 @@ A roguelike shooter in the browser. You are a small alien in a space suit, alone
 
 ![Fight against the Magma Colossus](docs/screenshots/magma.jpg)
 
-- 4 planets, 13 enemy types, 4 bosses
-- Goals on the map: light beacons, carry energy cells, solve two small puzzles, run to your ship after the boss. Altars with offers on the way
+- 5 planets, 17 enemy types, 5 bosses. Two of the planets are closed: a temple and a castle with rooms, doors and corridors
+- Goals on the map: light beacons, carry energy cells, solve three small puzzles, run to your ship after the boss. Altars with offers on the way
 - 8 weapons, 29 upgrades, and gear that drops from elites, bosses and chests
-- A holiday planet that is open from December to the end of February
+- One more planet for the holidays, open from December to the end of February
 - Split screen co-op for 2 to 4 players
 - Mouse and keyboard, Xbox style gamepads, and touch
 - English, Ukrainian, Russian, German, Spanish and French
@@ -17,6 +17,7 @@ A roguelike shooter in the browser. You are a small alien in a space suit, alone
 | | |
 |---|---|
 | ![Main menu](docs/screenshots/menu.jpg) | ![Jungle planet](docs/screenshots/jungle.jpg) |
+| ![Castle planet: lead the light over the mirrors to the gate](docs/screenshots/castle.jpg) | ![Temple planet: step on the stones in the right order](docs/screenshots/temple.jpg) |
 | ![Ice planet with the Frost Wyrm](docs/screenshots/frost.jpg) | ![Pick one of three upgrades](docs/screenshots/cards.jpg) |
 
 ## Run it
@@ -57,7 +58,7 @@ Stand next to a downed teammate to get them up.
 
 ![Santa flies over the holiday planet](docs/screenshots/yulheim.jpg)
 
-From 1 December to the end of February a fourth planet, Yulheim, is in the menu. It is open from the start and does not count for the campaign. You are one of Santa's elves, with snowballs, icicles, candy canes and exploding presents. Santa flies over now and then and drops help. The boss is Baron Humbug, who stole the presents.
+From 1 December to the end of February one more planet, Yulheim, is in the menu. It is open from the start and does not count for the campaign. You are one of Santa's elves, with snowballs, icicles, candy canes and exploding presents. Santa flies over now and then and drops help. The boss is Baron Humbug, who stole the presents.
 
 To see it at another time of the year, add `?planet=yulheim` to the address.
 

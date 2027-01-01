@@ -114,6 +114,28 @@ export const THEMES: Record<PlanetId, Theme> = {
     ambient: { color: '#e8f4ff', color2: '#a8d0ff', count: 2600, size: 0.1, rise: -1.3, wind: 1.6, wobble: 0.5, additive: false, twinkle: 0.15 },
     dust: '#b8d0e4',
   },
+  arkholm: {
+    layout: {
+      areaPerProp: 270, propWeights: [1.6, 2.4, 2, 1.8, 0, 0, 0], scale: [0.9, 1.2], pools: [7, 9], poolRadius: [1.8, 2.9], poolShape: [0.08, 0.05, 0.03],
+      rooms: { count: 36, squares: 4, hall: 6, door: 5, walls: [4, 4, 5], pillar: 6 },
+    },
+    light: { sun: '#c4ceff', sunIntensity: 2.9, sky: '#8f9ae0', ground: '#3a2030', hemiIntensity: 1.35, rim: '#b06cff', rimIntensity: 1.4 },
+    fog: { color: '#2c2650', strength: 0.65 },
+    sky: { deep: '#070714', nebulaA: '#3a1a4e', nebulaB: '#14285a', atmosphere: '#9a7cff', atmosphereHeight: 2.4, aurora: 0 },
+    moons: [
+      { color: '#e8e4f8', dark: '#3a3660', size: 54 }, { color: '#c85a7a', dark: '#3a1028', size: 20 },
+      { color: '#7a8ad8', dark: '#1a2050', size: 26, ring: '#d8c8ff' }, { color: '#f0c890', dark: '#5a3820', size: 11 },
+      { color: '#9a7ac8', dark: '#281a48', size: 30 }, { color: '#8ac8d8', dark: '#1c3a50', size: 13 },
+    ],
+    glow: { vein: '#a070ff', poolDeep: '#1c0a3e', poolMid: '#6a2cd0', poolHot: '#d8a8ff', scorch: '#14101c' },
+    clutter: [
+      { kind: 'tuft', count: 7000, colors: ['#3a6a58', '#4a7a5c', '#35586a', '#5a7a4a'], scale: [0.45, 1.0], clump: 0.92 },
+      { kind: 'slab', count: 1100, colors: ['#6a7189', '#4c526a', '#8a90a8'], scale: [0.35, 0.9], clump: 0.75 },
+      { kind: 'pebble', count: 900, colors: ['#6a7189', '#3f445a', '#7f86a0'], scale: [0.5, 1.2], clump: 0.5 },
+    ],
+    ambient: { color: '#ffb060', color2: '#b890ff', count: 1100, size: 0.1, rise: 0.5, wind: 0.5, wobble: 0.6, additive: true, twinkle: 0.8 },
+    dust: '#6a6a88',
+  },
   yulheim: {
     layout: { areaPerProp: 82, propWeights: [5, 0.8, 1.3, 1.1], scale: [0.85, 1.4], pools: [6, 8], poolRadius: [1.9, 3], poolShape: [0.12, 0.08, 0.05] },
     light: { sun: '#ffe0c4', sunIntensity: 2.3, sky: '#a8c0f4', ground: '#40406e', hemiIntensity: 1.15, rim: '#ff8fb0', rimIntensity: 1.3 },

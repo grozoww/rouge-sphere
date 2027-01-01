@@ -3,7 +3,7 @@ import { LETTERS } from '../src/ui/art';
 /** The rest of the alphabet of the title, as far as the planet names need it. Same grid: 64 high, 14-wide strokes. */
 const MORE: Record<string, [width: number, path: string]> = {
   M: [60, 'M7 64V7H14L30 28L46 7H53V64'], A: [44, 'M7 64V14L14 7H30L37 14V64M7 40H37'], C: [44, 'M44 7H14L7 14V50L14 57H44'], I: [14, 'M7 0V64'],
-  N: [46, 'M7 64V7H14L32 57H39V0'], D: [44, 'M7 57V7H30L37 14V50L30 57Z'], L: [40, 'M7 0V57H40'], Y: [44, 'M7 0V24L14 31H30L37 24V0M22 31V64'],
+  K: [48, 'M7 0V64M41 0V14L24 32L41 50V64M7 32H24'], N: [46, 'M7 64V7H14L32 57H39V0'], D: [44, 'M7 57V7H30L37 14V50L30 57Z'], L: [40, 'M7 0V57H40'], Y: [44, 'M7 0V24L14 31H30L37 24V0M22 31V64'],
 };
 const GAP = 11;
 

@@ -5,14 +5,15 @@ import type { Ctx, Enemy, GoalKind, MapMark, MarkIcon, ObjectiveSystem, Seat } f
 import { scaleHp } from '../enemies/data';
 import { AltarSite } from './altar';
 import { Cargo } from './cargo';
-import { BEACONS, CELLS, GOAL_CHEST, GOAL_COLOR, PLATES, SHIP, SIGNS, altarOn, goalFor, pressureAt } from './data';
+import { BEACONS, CELLS, GOAL_CHEST, GOAL_COLOR, LIGHT, PLATES, SHIP, SIGNS, altarOn, goalFor, pressureAt } from './data';
+import { Light } from './light';
 import { findFar, findPlace, findRing, findSpot } from './places';
 import { Plates } from './plates';
 import type { Puzzle } from './puzzle';
 import { Signs } from './signs';
 import { Site } from './site';
 
-const PRESSURE: Record<GoalKind, number> = { beacons: BEACONS.pressure, cells: CELLS.pressure, signs: SIGNS.pressure, plates: PLATES.pressure, ship: SHIP.pressure };
+const PRESSURE: Record<GoalKind, number> = { beacons: BEACONS.pressure, cells: CELLS.pressure, signs: SIGNS.pressure, plates: PLATES.pressure, light: LIGHT.pressure, ship: SHIP.pressure };
 
 /**
  * Goals that make players run: a wave with a goal ends when it is reached, and until then new enemies keep coming.
@@ -21,13 +22,13 @@ const PRESSURE: Record<GoalKind, number> = { beacons: BEACONS.pressure, cells: C
 export function createObjectives(ctx: Ctx): ObjectiveSystem {
   const beacons = Array.from({ length: BEACONS.count }, () => ({ site: new Site(ctx, 'goal_beacon', BEACONS.radius, GOAL_COLOR.beacons), lit: false }));
   const cells = Array.from({ length: CELLS.count }, () => new Cargo(ctx, 'goal_cell', GOAL_COLOR.cells, 0.25));
-  const signs = new Signs(ctx), plates = new Plates(ctx), cargo = [...cells, ...plates.stones];
+  const signs = new Signs(ctx), plates = new Plates(ctx), light = new Light(ctx), cargo = [...cells, ...plates.stones];
   const dock = new Site(ctx, 'goal_dock', CELLS.dock.radius, GOAL_COLOR.cells), ship = new Site(ctx, 'goal_ship', SHIP.radius, GOAL_COLOR.ship, 1.6);
-  const altar = new AltarSite(ctx), sites = [...beacons.map((b) => b.site), ...cells.map((c) => c.site), ...signs.sites, ...plates.sites, dock, ship];
+  const altar = new AltarSite(ctx), sites = [...beacons.map((b) => b.site), ...cells.map((c) => c.site), ...signs.sites, ...plates.sites, ...light.sites, dock, ship];
   const v = new Vector3(), push = new Vector3(), victims: Enemy[] = [];
   let goal: GoalKind | null = null, finished = false, done = 0, clock = 0, spent = 0, time = 0, clockwork = 0;
 
-  const puzzle = (): Puzzle | null => (goal === 'signs' ? signs : goal === 'plates' ? plates : null);
+  const puzzle = (): Puzzle | null => (goal === 'signs' ? signs : goal === 'plates' ? plates : goal === 'light' ? light : null);
   const near = (a: Vector3, b: Vector3) => surfaceDistance(a, b, ctx.world.radius);
   function inside(pos: Vector3, radius: number) {
     let n = 0;
@@ -46,6 +47,7 @@ export function createObjectives(ctx: Ctx): ObjectiveSystem {
     for (const c of cells) c.clear();
     signs.clear();
     plates.clear();
+    light.clear();
     for (const { ctx: { player } } of ctx.seats) player.carrying = false;
     altar.close();
   }
@@ -197,6 +199,7 @@ export function createObjectives(ctx: Ctx): ObjectiveSystem {
       for (const c of cells) c.render(clockwork);
       signs.render(dt);
       plates.render(dt);
+      light.render(dt);
       altar.render(dt);
       for (const s of sites) s.render(dt);
       for (const b of beacons) {

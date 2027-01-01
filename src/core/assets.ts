@@ -7,11 +7,12 @@ export const PROP_IDS = {
   ruinara: ['prop_column', 'prop_gate', 'prop_idol', 'prop_obelisk', 'prop_fern', 'prop_wall', 'prop_wall_broken', 'prop_pillar'],
   cindral: ['prop_basalt', 'prop_vent', 'prop_bones', 'prop_obsidian'],
   glacius: ['prop_crystal', 'prop_icespike', 'prop_frozen_tree', 'prop_rock_ice'],
+  arkholm: ['prop_armor', 'prop_brazier', 'prop_barrels', 'prop_cypress', 'prop_keep_wall', 'prop_keep_wall_banner', 'prop_keep_pillar'],
   yulheim: ['prop_fir', 'prop_lavvu', 'prop_lamp', 'prop_gifts'],
 } as const;
 export const PICKUP_IDS = ['pickup_scrap', 'pickup_health', 'pickup_chest'] as const;
 export const SANTA_IDS = ['santa_sleigh', 'santa_reindeer', 'santa_gift'] as const;
-export const GOAL_IDS = ['goal_beacon', 'goal_cell', 'goal_dock', 'goal_altar', 'goal_ship', 'goal_sign', 'goal_plate', 'goal_stone'] as const;
+export const GOAL_IDS = ['goal_beacon', 'goal_cell', 'goal_dock', 'goal_altar', 'goal_ship', 'goal_sign', 'goal_plate', 'goal_stone', 'goal_lamp', 'goal_mirror', 'goal_gate'] as const;
 
 /** Every model file: public/models/<name>.glb. See docs/tech/ART.md. */
 export const MODEL_NAMES: string[] = [

@@ -6,7 +6,9 @@ import { pointAt, surfaceDistance } from '../src/core/sphere';
 import { PLANET_IDS, type AltarKind, type PickupKind, type PlanetId } from '../src/core/types';
 import { createObjectives } from '../src/objectives';
 import { AltarSite } from '../src/objectives/altar';
-import { ALTAR, BEACONS, CARGO, CELLS, GOALS, GROWTH, OFFERS, PLATES, SHIP, SIGNS, goalFor, pressureAt } from '../src/objectives/data';
+import { ALTAR, BEACONS, CARGO, CELLS, GOALS, GROWTH, LIGHT, OFFERS, PLATES, SHIP, SIGNS, goalFor, pressureAt } from '../src/objectives/data';
+import { makeLayout } from '../src/world/layout';
+import { THEMES } from '../src/world/themes';
 import { fakeCtx } from './combat.fake';
 import { makeGame } from './enemies.helpers';
 
@@ -37,7 +39,7 @@ describe('schedule', () => {
       expect(plan.slice(0, GOALS.from - 1).every((x) => x === null)).toBe(true);
       expect(plan.at(-1)).toBeNull();
       const middle = plan.slice(GOALS.from - 1, -1);
-      expect(new Set(middle)).toEqual(new Set(id === 'ruinara' ? ['signs', 'beacons', 'plates', null] : ['beacons', 'cells', null]));
+      expect(new Set(middle)).toEqual(new Set(id === 'ruinara' ? ['signs', 'beacons', 'plates', null] : id === 'arkholm' ? ['light', 'beacons', 'plates', null] : ['beacons', 'cells', null]));
       middle.forEach((x, i) => { if (i) expect(x).not.toBe(middle[i - 1]); });
     }
   });
@@ -270,6 +272,92 @@ describe('signs', () => {
     g.watch();
     g.spots.forEach((p, i) => { g.ctx.seats[i % 2]!.ctx.player.pos.copy(p); g.step(SIGNS.time + 0.1); });
     expect(g.log).toContain('done');
+  });
+});
+
+describe('light', () => {
+  function light(players = 1, seed = 3, wave = 2) {
+    const g = setup('arkholm', players, seed);
+    g.ctx.waves.start(wave);
+    const all = g.marks('mirror'), away = g.player.pos.clone();
+    // one turn of a mirror, by standing in its circle
+    const turn = (i: number, player = g.player) => { player.pos.copy(all[i]!); g.step(LIGHT.time + 0.02); player.pos.copy(away); g.step(0.02); };
+    return { ...g, all, away, turn };
+  }
+  test('later waves have more mirrors, all on free ground and with the circles apart', () => {
+    for (let seed = 1; seed < 16; seed++) for (const [wave, count] of [[2, LIGHT.count], [6, LIGHT.more.count]] as const) {
+      const g = light(1, seed, wave), R = g.def.radius;
+      expect(g.ctx.objectives.goal).toBe('light');
+      expect(g.all).toHaveLength(count);
+      expect(g.ctx.objectives.total).toBe(count);
+      expect(g.ctx.objectives.done).toBeGreaterThan(0);
+      expect(g.ctx.objectives.done).toBeLessThanOrEqual(count - LIGHT.dark);
+      g.all.forEach((p, i) => {
+        expect(surfaceDistance(p, g.away, R)).toBeGreaterThan(LIGHT.radius * 1.5);
+        for (const q of g.all.slice(i + 1)) { const d = surfaceDistance(p, q, R); expect(d).toBeGreaterThan(LIGHT.radius * 2); expect(d).toBeLessThan(18); }
+      });
+    }
+  });
+  test.each([1, 2, 3, 4, 5])('trying every position of the mirrors always opens the gate (seed %i)', (seed) => {
+    const g = light(1, seed), stops = LIGHT.count;
+    for (let n = 1; n <= stops ** LIGHT.count && !g.log.includes('done'); n++) {
+      for (let i = 0; i < LIGHT.count; i++) if (n % stops ** i === 0) g.turn(i);
+      if (g.ctx.objectives.done === LIGHT.count) g.step(LIGHT.hold + 0.2);
+    }
+    g.step(1);
+    expect(g.log.slice(-2)).toEqual(['done', 'cleared']);
+    expect(g.drops).toEqual(['chest']);
+  });
+  test('running through a circle turns nothing, staying turns it on and on', () => {
+    const g = light();
+    let turns = 0;
+    g.ctx.events.on('mirror:turned', () => turns++);
+    g.player.pos.copy(g.all[0]!);
+    g.step(LIGHT.time * 0.6);
+    g.player.pos.copy(g.away);
+    g.step(3);
+    expect(turns).toBe(0);
+    g.player.pos.copy(g.all[0]!);
+    g.step(LIGHT.time * 2 + 0.1);
+    expect(turns).toBeGreaterThanOrEqual(1);
+  });
+  test('in a castle with rooms the puzzle is never in the room of the player', () => {
+    for (let seed = 1; seed < 6; seed++) {
+      const g = setup('arkholm', 1, seed), R = g.def.radius;
+      (g.ctx.world as { rooms: readonly Vector3[] }).rooms = makeLayout(seed, THEMES.arkholm, R, [1, 1, 1, 1]).rooms.filter((r) => r.free).map((r) => r.pos);
+      for (const room of g.ctx.world.rooms) {
+        g.player.pos.copy(room);
+        g.ctx.waves.start(2);
+        for (const p of g.marks('mirror')) expect(surfaceDistance(p, room, R)).toBeGreaterThan(LIGHT.radius * 2);
+      }
+    }
+  });
+  test('two players turn two mirrors at the same time', () => {
+    const g = light(2), seen: string[] = [];
+    g.ctx.events.on('mirror:turned', ({ pos }) => seen.push(pos.x.toFixed(3)));
+    g.players.forEach((p, i) => p.pos.copy(g.all[i]!));
+    g.step(LIGHT.time + 0.02);
+    expect(new Set(seen).size).toBe(2);
+  });
+  test('enemies burn in the light, players do not', () => {
+    const g = light(), [first] = g.all.filter((_, i) => g.ctx.objectives.marks(g.ctx.seats[0]!, []).filter((m) => m.icon === 'mirror')[i]!.hot);
+    g.ctx.debug.noSpawns = true;
+    g.player.pos.copy(g.away);
+    const e = g.ctx.enemies.spawn('knight', first), other = g.ctx.enemies.spawn('knight', pointAt(first!, new Vector3(0, 0, 1), 40, g.def.radius));
+    g.ctx.debug.freezeEnemies = true;
+    for (let i = 0; i < 60; i++) { (e as { pos: Vector3 }).pos.copy(first!); g.step(1 / 60); }
+    expect(e.hp).toBeLessThan(e.maxHp);
+    expect(other.hp).toBe(other.maxHp);
+  });
+  test('the start is nobody\'s mistake, and another wave starts from zero', () => {
+    for (let seed = 1; seed < 12; seed++) {
+      const g = light(1, seed);
+      g.ctx.debug.noSpawns = true;
+      g.step(LIGHT.early + 1);
+      expect(g.log).toEqual([]);
+      g.ctx.waves.start(3);
+      expect(g.marks('mirror')).toEqual([]);
+    }
   });
 });
 

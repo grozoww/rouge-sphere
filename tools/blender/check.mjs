@@ -22,9 +22,12 @@ const SPEC = {
   boss_humbug: [5.2, 'body', 'head', 'sac', ...ARMS, ...LEGS],
   enemy_sentinel: [2.3, 'body', 'head', ...ARMS, ...LEGS], enemy_totem: [2, 'body', 'seg_1', 'seg_2'], enemy_mask: [1.5, 'body', 'jaw', 'wing_l', 'wing_r'],
   boss_titan: [5.6, 'body', 'head', ...ARMS, ...LEGS, 'core'],
+  enemy_rat: [0.62, 'body', 'head', 'tail'], enemy_archer: [1.85, 'body', 'head', ...ARMS, ...LEGS, 'weapon'], enemy_gargoyle: [1.8, 'body', 'head', 'wing_l', 'wing_r'], enemy_knight: [2.45, 'body', 'head', ...ARMS, ...LEGS, 'weapon'],
+  boss_king: [5.7, 'body', 'head', ...ARMS, ...LEGS, 'core', 'weapon'],
   santa_sleigh: [2.4, 'body'], santa_reindeer: [2, 'body', 'leg_fl', 'leg_fr', 'leg_bl', 'leg_br'], santa_gift: [0.8, 'body'],
   goal_beacon: [3.3, 'body', 'crystal'], goal_cell: [0.95, 'body'], goal_dock: [1.5, 'body'], goal_altar: [3, 'body', 'orb'], goal_ship: [2.9, 'body'],
   goal_sign: [2.9, 'body', 'glyph_1', 'glyph_2', 'glyph_3', 'glyph_4'], goal_plate: [0.8, 'body', 'plate'], goal_stone: [1, 'body'],
+  goal_lamp: [3, 'body'], goal_mirror: [2.5, 'body', 'mirror', 'pointer'], goal_gate: [3.5, 'body', 'grid'],
   pickup_scrap: [0.4, 'body'], pickup_health: [0.5, 'body'], pickup_chest: [0.8, 'body', 'lid'],
 };
 const BUDGET = { player: 6000, enemy: 2500, boss: 9000, weapon: 1500, prop: 1200, pickup: 600, santa: 4000, goal: 2500 };
@@ -33,6 +36,7 @@ const all = ['player', 'player_elf', ...ids(types, 'WEAPON_IDS').map((w) => 'wea
 const argv = process.argv.slice(2), d = argv.indexOf('--dir'), dir = d < 0 ? root + 'public/models' : argv.splice(d, 2)[1];
 const names = argv.length ? argv : all;
 const CENTRED = ['body', 'head', 'jaw', 'eye', 'shield', 'sac', 'core', 'pack', 'lid', 'fuse'];
+const FAR = ['body', 'weapon', 'pointer'];   // these turn around a joint outside of them: a weapon in two hands turns with the shoulders
 const GRIP = [0.08, 1.02, 0.46];   // left hand of the player, the right one is mirrored
 
 const COMP = { 5120: [1, 'readInt8'], 5121: [1, 'readUInt8'], 5122: [2, 'readInt16LE'], 5123: [2, 'readUInt16LE'], 5125: [4, 'readUInt32LE'], 5126: [4, 'readFloatLE'] }, WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
@@ -109,7 +113,7 @@ for (const name of names) {
     if (/_(l|fl|bl)$/.test(p.name) && x < 0.02) err.push(`${p.name} is not on the left (+X)`);
     if (/_(r|fr|br)$/.test(p.name) && x > -0.02) err.push(`${p.name} is not on the right (-X)`);
     const near = Math.hypot(...[0, 1, 2].map((c) => { return Math.max(p.lo[c] - p.t[c], 0, p.t[c] - p.hi[c]); }));
-    if (p.name !== 'body' && near > h * 0.05) err.push(`${p.name}: joint is ${near.toFixed(2)} m away from the mesh`);
+    if (!FAR.includes(p.name) && near > h * 0.05) err.push(`${p.name}: joint is ${near.toFixed(2)} m away from the mesh`);
   }
   if (spec && Math.abs(h - spec[0]) > spec[0] * 0.03) err.push(`height ${h.toFixed(2)} != ${spec[0]}`);
   if (kind === 'prop') {

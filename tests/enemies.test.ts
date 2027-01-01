@@ -17,15 +17,15 @@ const far = (g: ReturnType<typeof makeGame>, dist = 40) => pointAt(g.player.pos,
 const ready = (e: Enemy) => { (e as Actor).emerge = 0; return e as Actor; };
 
 describe('between walls', () => {
-  function temple(seed: number, players = 1) {
-    const g = makeGame('ruinara', seed, 0, players), R = PLANETS.ruinara.radius, layout = makeLayout(seed, THEMES.ruinara, R, [1, 0.9, 1, 1, 0.9]), grid = new ObstacleGrid(layout.obstacles, R);
+  function temple(seed: number, players = 1, planet: 'ruinara' | 'arkholm' = 'ruinara') {
+    const g = makeGame(planet, seed, 0, players), R = g.def.radius, layout = makeLayout(seed, THEMES[planet], R, [1, 0.9, 1, 1, 0.9]), grid = new ObstacleGrid(layout.obstacles, R);
     Object.assign(g.ctx.world, { obstacles: layout.obstacles, around: (p: Vector3) => grid.around(p), ways: new Nav(grid, R), rooms: layout.rooms.filter((r) => r.free).map((r) => r.pos), collide: (p: Vector3, r: number) => grid.resolve(p, r) });
     g.sim.measure();
     return { ...g, layout };
   }
-  test.each(['grub', 'mask', 'sentinel', 'hopper', 'totem', 'spitter', 'boss_titan'] as const)('%s finds the way to a player two rooms further on', (type) => {
+  test.each(['grub', 'mask', 'sentinel', 'hopper', 'totem', 'spitter', 'boss_titan', 'rat', 'archer', 'gargoyle', 'knight', 'boss_king'] as const)('%s finds the way to a player two rooms further on', (type) => {
     for (let seed = 1; seed < 5; seed++) {
-      const g = temple(seed), R = g.def.radius, far = g.layout.rooms.map((r) => r.pos).filter((p) => surfaceDistance(p, g.player.pos, R) > 30).sort((a, b) => surfaceDistance(a, g.player.pos, R) - surfaceDistance(b, g.player.pos, R))[0]!;
+      const g = temple(seed, 1, PLANETS.arkholm.roster.includes(type as EnemyId) || type === 'boss_king' ? 'arkholm' : 'ruinara'), R = g.def.radius, far = g.layout.rooms.map((r) => r.pos).filter((p) => surfaceDistance(p, g.player.pos, R) > 30).sort((a, b) => surfaceDistance(a, g.player.pos, R) - surfaceDistance(b, g.player.pos, R))[0]!;
       const e = ready(g.ctx.enemies.spawn(type, far));
       let seen = false;
       for (let t = 0; t < 45 && !seen; t++) g.step(1, () => { seen ||= e.seen && surfaceDistance(e.pos, g.player.pos, R) < 12; });
@@ -234,7 +234,7 @@ describe('behaviour', () => {
     for (const type of BOSS_IDS) {
       const g = makeGame('mossara', 9), b = ready(g.ctx.enemies.spawn(type, pointAt(g.player.pos, new Vector3(1, 0, 0), 9, g.def.radius))), used = new Set<string>();
       g.step(60, () => { if (b.lastAttack) used.add(b.lastAttack); });
-      expect(used.size, type).toBe(type === 'boss_humbug' ? 5 : 3);
+      expect(used.size, type).toBe(type === 'boss_humbug' ? 5 : type === 'boss_king' ? 4 : 3);
       expect(b.phase).toBe(1);
       while (!g.ctx.enemies.damage(b, b.maxHp * 0.6)) g.step(0.1);
       g.step(12);
@@ -249,6 +249,49 @@ describe('behaviour', () => {
       b.frozenT = 9;
       g.step(3);
       expect(g.hits).toHaveLength(dashing ? 0 : 1);
+    }
+  });
+  test('the archer and the knight warn along a line, and who steps aside is not hit', () => {
+    for (const type of ['archer', 'knight'] as const) for (const aside of [false, true]) {
+      const g = makeGame('arkholm', 1, 0), R = g.def.radius, e = ready(g.ctx.enemies.spawn(type, far(g, 6))), t = TUNE[type], state = type === 'archer' ? 'aim' : 'wind';
+      e.fwd.copy(directionTo(e.pos, g.player.pos));
+      for (let i = 0; i < 300 && e.state !== state; i++) g.step(1 / 60);
+      expect(e.state).toBe(state);
+      g.step(t.windup - t.lock + 0.05);
+      if (aside) g.player.pos.copy(pointAt(g.player.pos, rotateTangent(directionTo(g.player.pos, e.pos), g.player.pos, Math.PI / 2), 2.5, R));
+      const to = directionTo(e.pos, g.player.pos);
+      g.step(t.lock);
+      if (type === 'knight') expect(g.hits.length > 0).toBe(!aside);
+      else { expect(g.shots).toHaveLength(1); expect(g.shots[0]!.dir.angleTo(to) < 0.1).toBe(!aside); }
+    }
+  });
+  test('a gargoyle sleeps like a statue and lands with a ring that a far player can still run from', () => {
+    const g = makeGame('arkholm', 1, 0), e = ready(g.ctx.enemies.spawn('gargoyle', far(g, 20))), from = e.pos.clone();
+    g.step(TUNE.gargoyle.nap * 0.5);
+    expect(e.pos.distanceTo(from)).toBeLessThan(0.01);
+    g.sim.damage(e, 1);
+    g.player.pos.copy(pointAt(e.pos, e.fwd, 8, g.def.radius));
+    let landed = false;
+    g.step(12, () => { landed ||= e.state === 'land'; });
+    expect(landed).toBe(true);
+  });
+  test('the rays of the king start with a gap at the player, turn, and can be outrun', () => {
+    for (const phase of [1, 2] as const) {
+      const g = makeGame('arkholm', 1, 0), R = g.def.radius, r = TUNE.boss_king.rays, k = ready(g.ctx.enemies.spawn('boss_king', far(g, 7)));
+      for (let i = 0; i < 6000 && k.state !== 'rays'; i++) g.step(1 / 60);
+      expect(k.state).toBe('rays');
+      k.phase = phase;
+      g.hits.length = 0;
+      g.step(r.warn + 0.1);
+      expect(g.hits).toHaveLength(0);
+      // standing still does not work
+      const spot = g.player.pos.clone();
+      if (phase === 1) { g.step(r.time - 0.3); expect(g.hits.length).toBeGreaterThan(0); continue; }
+      // running around him with the rays does, and a player is faster than they are at this distance
+      expect(r.turn * 7).toBeLessThan(6);
+      const d = directionTo(k.pos, spot);
+      g.step(r.time2 - 0.3, () => { rotateTangent(d, k.pos, (k.side * r.turn) / 60); pointAt(k.pos, d, 7, R, g.player.pos); });
+      expect(g.hits).toHaveLength(0);
     }
   });
   test('a sentinel is a statue until somebody comes close, hits it, or a while has passed', () => {
