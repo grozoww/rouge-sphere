@@ -8,7 +8,7 @@ export type PadButton = (typeof PAD)[keyof typeof PAD];
 
 /** What a pad button does during a fight, as the matching key. */
 const PAD_KEYS: [PadButton, string][] = [
-  [PAD.A, 'Space'], [PAD.LT, 'Space'], [PAD.LEFT, 'Digit1'], [PAD.UP, 'Digit2'], [PAD.RIGHT, 'Digit3'],
+  [PAD.A, 'Space'], [PAD.LT, 'Space'],
 ];
 
 /** A floating thumb stick: it appears where the finger lands. Pixels, for the UI to draw. */
@@ -80,7 +80,8 @@ export class PadReader {
     deadzone(this.move.set(pad.axes[0] ?? 0, -(pad.axes[1] ?? 0)));
     deadzone(this.aim.set(pad.axes[2] ?? 0, -(pad.axes[3] ?? 0)));
     for (const [b, code] of PAD_KEYS) if (this.pressed(b)) this.keys.add(code);
-    this.wheel = (this.pressed(PAD.RB) ? 1 : 0) - (this.pressed(PAD.LB) ? 1 : 0);
+    const next = this.pressed(PAD.RB) || this.pressed(PAD.RIGHT), back = this.pressed(PAD.LB) || this.pressed(PAD.LEFT);
+    this.wheel = Number(next) - Number(back);
   }
   /** Lets go of the sticks. Held buttons stay known, or they would count as pressed again in the next frame. */
   release() { this.move.set(0, 0); this.aim.set(0, 0); }

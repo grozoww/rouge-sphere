@@ -2,16 +2,16 @@
 import type { InputMode } from '../core/input';
 import { h, svg } from './dom';
 
-export type Glyph = 'A' | 'B' | 'X' | 'Y' | 'LB' | 'RB' | 'LT' | 'RT' | 'L' | 'R' | 'LEFT' | 'UP' | 'RIGHT' | 'MENU' | 'VIEW';
+export type Glyph = 'A' | 'B' | 'X' | 'Y' | 'LB' | 'RB' | 'LT' | 'RT' | 'L' | 'R' | 'LEFT' | 'RIGHT' | 'MENU' | 'VIEW';
 
 /** What the pad uses instead of a key. */
-const PAD_FOR: Record<string, Glyph> = { Esc: 'B', Tab: 'Y', R: 'X', Space: 'A', 1: 'LEFT', 2: 'UP', 3: 'RIGHT' };
+const PAD_FOR: Record<string, Glyph> = { Esc: 'B', Tab: 'Y', R: 'X', Space: 'A' };
 
 const DRAWN: Partial<Record<Glyph, string>> = {
   MENU: '<path d="M7 8h10v2H7zM7 11.500h10v2H7zM7 15h10v2H7z"/>',
   VIEW: '<path fill-rule="evenodd" d="M6 7h8v3h4v7h-8v-3H6zM8 9v3h2v-2h2V9z"/>',
 };
-const ARM = { LEFT: 'M4 9.500h5.500v5H4z', UP: 'M9.500 4h5v5.500h-5z', RIGHT: 'M14.500 9.500H20v5h-5.500z' };
+const ARM = { LEFT: 'M4 9.500h5.500v5H4z', RIGHT: 'M14.500 9.500H20v5h-5.500z' };
 const CROSS = 'M9.500 4h5v5.500H20v5h-5.500V20h-5v-5.500H4v-5h5.500z';
 
 export function padGlyph(id: Glyph): HTMLElement {

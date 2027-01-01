@@ -162,7 +162,7 @@ export const en = {
     gamepad: 'Gamepad', gamepadNote: 'Any Xbox style pad. Press a button to wake it up.',
     touch: 'Touch', touchNote: 'The sticks appear where your thumbs land.',
     move: 'Move', aim: 'Aim', fire: 'Fire', dash: 'Dash through danger', switchGun: 'Switch weapon', gear: 'Gear and stats', debug: 'Debug panel',
-    nextGun: 'Next or previous weapon', pickGun: 'Pick a weapon', menus: 'Select and back in menus', reroll: 'Reroll cards, scrap gear',
+    nextGun: 'Next or previous weapon', menus: 'Select and back in menus', reroll: 'Reroll cards, scrap gear',
     aimFire: 'Aim and fire', nearest: 'Aim at the nearest enemy',
     mouseMove: 'Move', holdLeft: 'Hold left', wheel: 'Wheel', leftThumb: 'Left thumb', rightThumb: 'Right thumb', thumbOff: 'Right thumb off', bigButton: 'Big button', tapGun: 'Tap a weapon', topRight: 'Top right',
   },

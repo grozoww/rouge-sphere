@@ -7,7 +7,7 @@ import { lang, num, t } from '../i18n';
 import { GOAL_COLOR, LIGHT, OFFERS } from '../objectives/data';
 import { classSink, fillSink, h, svg, textSink } from './dom';
 import { formatBig } from './format';
-import { hint } from './hints';
+import { hint, type Glyph } from './hints';
 import { gearIcon, icon, weaponIcon, type IconId } from './icons';
 import { DamageNumbers } from './numbers';
 import { noPad, Pane, playerTag } from './pane';
@@ -46,9 +46,11 @@ function createPart(seat: Seat, touchable: boolean) {
   let lag = 1, lagWait = 0, lastHp = 1;
 
   // ------------------------------------------------ weapons
+  // a pad goes one by one: its buttons stand at both ends of the row
+  const ends: (Glyph | null)[] = ['LB', null, 'RB'];
   const slots = [0, 1, 2].map((i) => {
     const art = h('span', 'gun-art'), level = h('span', 'gun-level');
-    const el = h('div', 'plate cut gun-slot', hint(String(i + 1)), art, level);
+    const el = h('div', 'plate cut gun-slot', hint(String(i + 1), ends[i]), art, level);
     onTouchDown(el, () => { if (ctx.weapons.slots[i]) ctx.input.press(`Digit${i + 1}`); });
     let seen: WeaponInstance | null | undefined, seenLevel = -1, seenRarity = '', seenLang = lang;
     const setActive = classSink(el, 'active'), setEmpty = classSink(el, 'empty');

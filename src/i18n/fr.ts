@@ -164,7 +164,7 @@ export const fr: Texts = {
     gamepad: 'Manette', gamepadNote: 'Toute manette de type Xbox. Appuie sur un bouton pour la réveiller.',
     touch: 'Tactile', touchNote: 'Les sticks apparaissent là où tu poses les pouces.',
     move: 'Bouger', aim: 'Viser', fire: 'Tirer', dash: 'Ruée à travers le danger', switchGun: 'Changer d’arme', gear: 'Équipement et stats', debug: 'Panneau de débogage',
-    nextGun: 'Arme suivante ou précédente', pickGun: 'Choisir une arme', menus: 'Choisir et revenir dans les menus', reroll: 'Autres cartes, recycler l’équipement',
+    nextGun: 'Arme suivante ou précédente', menus: 'Choisir et revenir dans les menus', reroll: 'Autres cartes, recycler l’équipement',
     aimFire: 'Viser et tirer', nearest: 'Viser l’ennemi le plus proche',
     mouseMove: 'Bouger', holdLeft: 'Maintenir le gauche', wheel: 'Molette', leftThumb: 'Pouce gauche', rightThumb: 'Pouce droit', thumbOff: 'Pouce droit levé', bigButton: 'Gros bouton', tapGun: 'Touche une arme', topRight: 'En haut à droite',
   },
