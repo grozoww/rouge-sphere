@@ -48,7 +48,7 @@ function boss(attacks: Attacks, cfg: { rest: number; contact: number; keep: numb
     }
     if (a.dist > cfg.keep) sim.walk(a, a.toPlayer, sim.speed(a) * pace(a) * (a.dist > 15 ? 3 : 1), dt);
     else { sim.stop(a, dt); sim.turn(a, a.toPlayer, dt); }
-    if (a.t * pace(a) < cfg.rest || a.dist > 19) return;
+    if (a.t * pace(a) < cfg.rest || a.dist > 19 || !a.seen) return;
     const pick = sim.ctx.rng.weighted(names.filter((n) => n !== a.lastAttack), (n) => attacks[n]!.weight);
     a.lastAttack = pick;
     a.n = 0; a.cd = 0;
@@ -112,7 +112,7 @@ const slam = (t: { warn: number; radius: number; rings: number; rings2: number; 
 });
 
 /** Lobs on the player and around them. */
-const bombard = (t: { count: number; count2: number; warn: number; damage: number; splash: number; flight: number; arc: number; gap: number }, look: 'fireball' | 'stolen'): Attack => ({
+const bombard = (t: { count: number; count2: number; warn: number; damage: number; splash: number; flight: number; arc: number; gap: number }, look: 'fireball' | 'stolen' | 'boulder'): Attack => ({
   weight: 3,
   start: (a, sim) => { sim.ctx.audio.play('telegraph', { pos: a.pos }); },
   run(a, dt, sim) {
@@ -302,9 +302,41 @@ const humbug: Attacks = {
   },
 };
 
+// ------------------------------------------------------------------ titan
+const T = TUNE.boss_titan;
+const titan: Attacks = {
+  slam: slam(T.slam),
+  rocks: bombard(T.rocks, 'boulder'),
+  /** The ground breaks open in straight lines, one of them towards the player. In phase 2 a second star follows, turned by half a gap. */
+  cracks: {
+    weight: 4,
+    start(a, sim) { a.dir.copy(a.toPlayer); sim.ctx.audio.play('telegraph', { pos: a.pos, pitch: 0.6 }); },
+    run(a, dt, sim) {
+      const { vfx, audio } = sim.ctx, c = T.cracks, late = a.phase === 2, rays = late ? c.rays2 : c.rays, warn = a.n ? c.again : c.warn;
+      sim.stop(a, dt, 14); sim.turn(a, a.dir, dt);
+      a.cd += dt;
+      a.strike = Math.max(0, a.strike - dt * 3);
+      if (a.n >= (late ? c.rows2 : c.rows)) { a.wind = 0; if (a.cd > 0.6) rest(a, sim); return; }
+      a.wind = clamp01(a.cd / warn);
+      const ray = (i: number) => rotateTangent(_d.copy(a.dir), a.pos, ((i + a.n / 2) * Math.PI * 2) / rays), open = a.cd >= warn;
+      for (let i = 0; i < rays; i++) {
+        sim.fx.line(a.pos, ray(i), c.length, c.width * 2, a.wind, a.def.color);
+        if (!open) continue;
+        sim.hitLine(a, _d, c.length, c.width, c.damage);
+        for (let m = a.radius; m < c.length; m += 2.2) vfx.burst(sim.point(a.pos, ray(i), m, _p), { color: i % 2 ? a.def.color : '#b8b294', count: 5, speed: 6 });
+      }
+      if (!open) return;
+      audio.play('explosion', { pos: a.pos, pitch: 0.6 });
+      quake(sim.ctx, 0.4);
+      a.n++; a.cd = 0; a.wind = 0; a.strike = 1;
+    },
+  },
+};
+
 export const BOSS_BRAINS: Record<BossId, Brain> = {
   boss_hive: boss(hive, { rest: H.rest, contact: H.contact, keep: 4 }),
   boss_magma: boss(magma, { rest: M.rest, contact: M.contact, keep: 4 }),
   boss_frost: boss(frost, { rest: F.rest, contact: F.contact, keep: 7 }),
   boss_humbug: boss(humbug, { rest: B.rest, contact: B.contact, keep: 4.5 }),
+  boss_titan: boss(titan, { rest: T.rest, contact: T.contact, keep: 4.5 }),
 };

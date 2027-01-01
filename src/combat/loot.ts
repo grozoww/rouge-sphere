@@ -1,27 +1,26 @@
-import { RARITIES, type Ctx, type GearItem, type GearSlot, type LootSystem, type RewardChoice, type StatMod, type UpgradeDef, type WeaponId } from '../core/types';
+import { RARITIES, type Ctx, type GearEffectId, type GearItem, type GearSlot, type LootSystem, type RewardChoice, type StatMod, type UpgradeDef, type UpgradeId, type WeaponId } from '../core/types';
 import { Effects } from './effects';
-import type { EffectId } from './gearDefs';
 import { rollGearItem } from './gear';
 import { BOSS_CHEST } from './drops';
 import { rarityIndex, rollRarity } from './rarity';
 import { combat } from './state';
 import { computeStats } from './stats';
 import { LOOT } from './tuning';
-import { UPGRADE_BY_ID, upgradesFor } from './upgradeDefs';
+import { UPGRADE_BY_ID, UPGRADE_DEFS } from './upgradeDefs';
 import { MAX_WEAPON_LEVEL, USES_AREA, USES_HOMING, USES_PIERCE } from './weaponDefs';
 
 /** Everything in effects.ts that is scaled by the area stat. */
-const AREA_UPGRADES = ['shockwave', 'thorns', 'volatile', 'wildfire', 'chill', 'storm'];
-const AREA_EFFECTS: ReadonlySet<string> = new Set<EffectId>(['frost_shell', 'ember_trail', 'nova']);
+const AREA_UPGRADES: readonly UpgradeId[] = ['shockwave', 'thorns', 'volatile', 'wildfire', 'chill', 'storm'];
+const AREA_EFFECTS: ReadonlySet<GearEffectId> = new Set(['frost_shell', 'ember_trail', 'nova']);
 
 export function createLoot(ctx: Ctx): LootSystem {
   const C = combat(ctx), { stats } = C;
-  const upgrades = new Map<string, number>(), bag: GearItem[] = [];
+  const upgrades = new Map<UpgradeId, number>(), bag: GearItem[] = [];
   const equipped: Record<GearSlot, GearItem | null> = { helmet: null, suit: null, boots: null, core: null };
   let rerolls = 0, scrapRest = 0, wavesCleared = 0;
 
-  const stacks = (id: string) => upgrades.get(id) ?? 0;
-  const effects = new Effects(ctx, stacks, (id) => Object.values(equipped).some((g) => g?.effectId === id));
+  const stacks = (id: UpgradeId) => upgrades.get(id) ?? 0;
+  const effects = new Effects(ctx, stacks, (id) => Object.values(equipped).some((g) => g?.effect === id));
 
   function* mods(): Generator<StatMod> {
     for (const [id, n] of upgrades) for (const m of UPGRADE_BY_ID.get(id)!.mods ?? []) yield { stat: m.stat, add: (m.add ?? 0) * n, mul: (m.mul ?? 0) * n };
@@ -51,17 +50,15 @@ export function createLoot(ctx: Ctx): LootSystem {
   const owned = (id: WeaponId) => ctx.weapons.slots.find((s) => s?.def.id === id) ?? null;
   const anyGun = (test: ReadonlySet<WeaponId>) => ctx.weapons.slots.some((s) => s && test.has(s.def.id));
   /** False if the card would do nothing for the current build. */
-  function helps(id: string): boolean {
+  function helps(id: UpgradeId): boolean {
     switch (id) {
-      case 'burst': return anyGun(USES_AREA) || AREA_UPGRADES.some((u) => stacks(u) > 0) || Object.values(equipped).some((g) => g?.effectId && AREA_EFFECTS.has(g.effectId));
+      case 'burst': return anyGun(USES_AREA) || AREA_UPGRADES.some((u) => stacks(u) > 0) || Object.values(equipped).some((g) => g?.effect && AREA_EFFECTS.has(g.effect));
       case 'drill': return anyGun(USES_PIERCE);
       case 'homing': return anyGun(USES_HOMING);
       case 'wildfire': return stacks('incendiary') > 0 || ctx.weapons.slots.some((s) => s?.def.status === 'burn');
       default: return true;
     }
   }
-  /** The cards of this planet: the same everywhere, but their texts name only weapons that can be found here. */
-  const cards = () => upgradesFor(ctx.world.planet.weapons);
   const weaponPool = () => ctx.world.planet.weapons.filter((id) => (owned(id)?.level ?? 0) < MAX_WEAPON_LEVEL);
 
   function salvageValue(uid: number) {
@@ -77,14 +74,15 @@ export function createLoot(ctx: Ctx): LootSystem {
 
   const l: LootSystem = {
     scrap: 0,
+    picks: 1,
     upgrades,
-    get upgradeDefs() { return cards(); },
+    upgradeDefs: UPGRADE_DEFS,
     equipped,
     bag,
     get rerollCost() { return Math.round((LOOT.rerollBase + LOOT.rerollPerWave * wavesCleared) * LOOT.rerollGrowth ** rerolls); },
 
     rollChoices(count = 3) {
-      const out: RewardChoice[] = [], left = cards().filter((u) => stacks(u.id) < u.maxStacks), useful = left.filter((u) => helps(u.id)), dead = left.filter((u) => !helps(u.id)), guns = weaponPool();
+      const out: RewardChoice[] = [], left = UPGRADE_DEFS.filter((u) => stacks(u.id) < u.maxStacks), useful = left.filter((u) => helps(u.id)), dead = left.filter((u) => !helps(u.id)), guns = weaponPool();
       const weapon = () => {
         const id = guns.splice(ctx.rng.int(0, guns.length - 1), 1)[0]!;
         out.push({ kind: 'weapon', weapon: id, rarity: rollRarity(ctx.rng, stats.luck), owned: owned(id) });
@@ -167,6 +165,7 @@ export function createLoot(ctx: Ctx): LootSystem {
     },
     reset() {
       l.scrap = rerolls = scrapRest = wavesCleared = 0;
+      l.picks = 1;
       upgrades.clear();
       bag.length = 0;
       for (const s of Object.keys(equipped) as GearSlot[]) equipped[s] = null;
@@ -176,7 +175,7 @@ export function createLoot(ctx: Ctx): LootSystem {
     update(dt) { effects.update(dt); },
     render(dt) { effects.render(dt); },
   };
-  ctx.events.on('wave:start', () => { rerolls = 0; });
+  ctx.events.on('wave:start', () => { rerolls = 0; l.picks = 1; });
   ctx.events.on('wave:cleared', () => { wavesCleared++; ctx.player.heal(stats.maxHp * LOOT.waveHeal); });
   return l;
 }

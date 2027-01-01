@@ -30,7 +30,7 @@ export function makeGame(planet: PlanetId = 'mossara', seed = 1, obstacleCount =
     projectiles: { spawn: (s: ProjectileSpec) => shots.push({ ...s, pos: s.pos.clone(), dir: s.dir.clone() }), count: 0 },
     vfx: { burst: noop, explosion: noop, telegraph: noop, beam: noop, ring: noop, muzzle: noop }, audio: { play: noop, music: noop },
     world: {
-      planet: def, radius: def.radius, obstacles, isHazard: () => false,
+      planet: def, radius: def.radius, obstacles, around: () => obstacles, rooms: [], ways: null, isHazard: () => false,
       collide(pos: Vector3, r: number) {
         let hit = false;
         for (const o of obstacles) {

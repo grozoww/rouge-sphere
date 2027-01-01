@@ -318,17 +318,11 @@ const floater: Brain = (a, dt, sim) => {
   sim.turn(a, a.toPlayer, dt);
   if (a.cd <= 0 && a.dist < orbit + 2.5) { sim.ctx.audio.play('telegraph', { pos: a.pos, pitch: 1.2 }); sim.go(a, 'charge'); }
 };
-/** Follows the curve of the planet: the hit test uses the great circle through `dir`. */
 function fireBeam(a: Actor, sim: EnemySim) {
   const t = TUNE.floater, { ctx } = sim, R = ctx.world.radius;
   ctx.vfx.beam(_d.copy(a.pos).setLength(R + 1.9), sim.point(a.pos, a.dir, t.length, _p).setLength(R + 0.8), { color: a.def.color, width: 0.4, duration: 0.25 });
   ctx.audio.play('shoot_rail', { pos: a.pos, volume: 0.5, pitch: 1.3 });
-  for (const { ctx: { player } } of ctx.seats) {
-    const facing = a.dir.dot(directionTo(a.pos, player.pos, _d)), dist = a.pos.angleTo(player.pos) * R;
-    if (!player.alive || facing <= 0 || dist > t.length + player.radius) continue;
-    const side = Math.sin(dist / R) * R * Math.sqrt(Math.max(0, 1 - facing * facing));
-    if (side < t.width + player.radius) player.takeDamage(Math.round(a.def.damage * a.power), a.pos);
-  }
+  sim.hitLine(a, a.dir, t.length, t.width, a.def.damage);
 }
 
 // ------------------------------------------------------------------ the holiday planet
@@ -396,7 +390,46 @@ const wraith: Brain = (a, dt, sim) => {
   sim.go(a, 'chase');
 };
 
+// ------------------------------------------------------------------ the temple planet
+const fists = smasher(TUNE.sentinel, '#b8b294');
+/** A statue until somebody comes close, shoots at it, or it gets bored. */
+const sentinel: Brain = (a, dt, sim) => {
+  const t = TUNE.sentinel;
+  if (a.n === 0) {
+    sim.stop(a, dt);
+    if (a.dist > t.wake && a.t < t.nap && a.hp === a.maxHp && !sim.hunt) return;
+    a.n = 1;
+    a.cd2 = t.rise;
+    sim.ctx.vfx.burst(a.pos, { color: '#b8b294', count: 10, speed: 4 });
+    sim.ctx.audio.play('telegraph', { pos: a.pos, pitch: 0.6, volume: 0.7 });
+  }
+  if (a.cd2 > 0) { sim.stop(a, dt); sim.turn(a, a.toPlayer, dt); } else fists(a, dt, sim);
+};
+
+/** A pole of three heads that hops after its prey. */
+const totem: Brain = (a, dt, sim) => {
+  const t = TUNE.totem;
+  a.strike = Math.max(0, a.strike - dt * 4);
+  if (a.state !== 'chant') {
+    keepRange(a, t.near, t.far, dt, sim);
+    if (a.cd <= 0 && a.dist < t.far + 1.5) { a.n = 0; sim.ctx.audio.play('telegraph', { pos: a.pos, pitch: 0.8, volume: 0.7 }); sim.go(a, 'chant'); }
+    return;
+  }
+  sim.stop(a, dt);
+  const next = t.windup + a.n * t.gap;
+  a.wind = clamp01(1 - (next - a.t) / (a.n ? t.gap : t.windup));
+  if (a.t < next) return;
+  const step = (Math.PI * 2) / t.shots;
+  for (let i = 0; i < t.shots; i++) sim.shoot(a, rotateTangent(_d.copy(a.fwd), a.pos, (i + a.n / 2) * step), t.speed, t.range, a.def.damage, 'orb', { height: 1.5 - a.n * 0.4 });
+  sim.ctx.audio.play('enemy_shoot', { pos: a.pos, pitch: 0.7 + a.n * 0.15 });
+  a.wind = 0; a.strike = 1;
+  if (++a.n < t.heads) return;
+  a.cd = t.cooldown * sim.ctx.rng.range(0.9, 1.3);
+  sim.go(a, 'chase');
+};
+
 export const BRAINS: Record<Exclude<EnemyId, BossId>, Brain> = {
   grub: biter(TUNE.grub), spitter, hopper, brute: smasher(TUNE.brute, '#c9b08a'), dasher: charger(TUNE.dasher), bomber: walkingBomb(TUNE.bomber), shielder, burrower, broodmother, floater,
   goblin: biter(TUNE.goblin), snowman, present, yulecat, wraith, krampus: charger(TUNE.krampus), icegolem: smasher(TUNE.icegolem, '#e4f0ff'),
+  mask: charger(TUNE.mask), sentinel, totem,
 };

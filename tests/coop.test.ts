@@ -36,7 +36,7 @@ describe('lobby', () => {
     for (const d of [0, 1, 2]) expect(p.join(d)).toBeNull();
     expect(p.join(0)).toBeNull();
     expect(p.devices).toEqual([3, 0, 1, 2]);
-    expect(p.join(4)).toMatch(/taken/);
+    expect(p.join(4)).toBe('full');
     p.leave(0);
     expect(p.devices).toEqual([3, 1, 2]);
   });
@@ -44,10 +44,10 @@ describe('lobby', () => {
     const p = new Party();
     p.join('keyboard'); p.join(0);
     expect(p.ready).toBe(true);
-    expect(p.join(1)).toMatch(/gamepad/);
+    expect(p.join(1)).toBe('keyboardOut');
     p.leave('keyboard');
     expect(p.join(1)).toBeNull();
-    expect(p.join('keyboard')).toMatch(/for two/);
+    expect(p.join('keyboard')).toBe('keyboardForTwo');
   });
 });
 

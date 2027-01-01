@@ -1,6 +1,6 @@
 import type { Rng } from '../core/rng';
-import { GEAR_SLOTS, type GearItem, type GearSlot, type Rarity, type StatMod } from '../core/types';
-import { GEAR_EFFECTS, GEAR_NOUN, GEAR_PREFIX, GEAR_RARITY, GEAR_ROLLS, type EffectId } from './gearDefs';
+import { GEAR_SLOTS, type GearEffectId, type GearItem, type GearSlot, type Rarity, type StatMod } from '../core/types';
+import { GEAR_EFFECTS, GEAR_NOUN, GEAR_PREFIX, GEAR_RARITY, GEAR_ROLLS } from './gearDefs';
 import { rollRarity } from './rarity';
 
 let nextUid = 1;
@@ -15,12 +15,7 @@ export function rollGearItem(rng: Rng, luck: number, rarity: Rarity = rollRarity
     const v = Math.sign(r.value) * Number((steps * r.step).toFixed(4));
     return r.kind === 'add' ? { stat: r.stat, add: v } : { stat: r.stat, mul: v };
   });
-  const item: GearItem = { uid: nextUid++, slot, rarity, mods, name: `${rng.pick(GEAR_PREFIX[rarity])} ${rng.pick(GEAR_NOUN[slot])}` };
-  if (rng.chance(spec.effectChance)) {
-    const id = rng.pick((Object.keys(GEAR_EFFECTS) as EffectId[]).filter((e) => GEAR_EFFECTS[e].slot === slot));
-    item.effectId = id;
-    item.effect = GEAR_EFFECTS[id].text;
-    item.name += ` ${GEAR_EFFECTS[id].title}`;
-  }
+  const item: GearItem = { uid: nextUid++, slot, rarity, mods, prefix: rng.pick(GEAR_PREFIX[rarity]), noun: rng.pick(GEAR_NOUN[slot]) };
+  if (rng.chance(spec.effectChance)) item.effect = rng.pick((Object.keys(GEAR_EFFECTS) as GearEffectId[]).filter((e) => GEAR_EFFECTS[e] === slot));
   return item;
 }

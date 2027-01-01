@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Validates public/models/*.glb against docs/ART.md, reading the files the way the game does (accessors, node transforms).
+// Validates public/models/*.glb against docs/tech/ART.md, reading the files the way the game does (accessors, node transforms).
 // node tools/blender/check.mjs [--dir folder] [names...]
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -20,12 +20,16 @@ const SPEC = {
   enemy_goblin: [0.95, 'body', 'head', ...ARMS, ...LEGS], enemy_snowman: [1.75, 'body', 'head', ...ARMS], enemy_yulecat: [1.45, 'body', 'head', 'tail', 'leg_fl', 'leg_fr', 'leg_bl', 'leg_br'],
   enemy_icegolem: [2.7, 'body', 'head', ...ARMS, ...LEGS], enemy_krampus: [2.4, 'body', 'head', ...ARMS, ...LEGS], enemy_present: [1.15, 'body', 'lid', ...LEGS], enemy_wraith: [1.7, 'body', 'head', ...ARMS],
   boss_humbug: [5.2, 'body', 'head', 'sac', ...ARMS, ...LEGS],
+  enemy_sentinel: [2.3, 'body', 'head', ...ARMS, ...LEGS], enemy_totem: [2, 'body', 'seg_1', 'seg_2'], enemy_mask: [1.5, 'body', 'jaw', 'wing_l', 'wing_r'],
+  boss_titan: [5.6, 'body', 'head', ...ARMS, ...LEGS, 'core'],
   santa_sleigh: [2.4, 'body'], santa_reindeer: [2, 'body', 'leg_fl', 'leg_fr', 'leg_bl', 'leg_br'], santa_gift: [0.8, 'body'],
+  goal_beacon: [3.3, 'body', 'crystal'], goal_cell: [0.95, 'body'], goal_dock: [1.5, 'body'], goal_altar: [3, 'body', 'orb'], goal_ship: [2.9, 'body'],
+  goal_sign: [2.9, 'body', 'glyph_1', 'glyph_2', 'glyph_3', 'glyph_4'], goal_plate: [0.8, 'body', 'plate'], goal_stone: [1, 'body'],
   pickup_scrap: [0.4, 'body'], pickup_health: [0.5, 'body'], pickup_chest: [0.8, 'body', 'lid'],
 };
-const BUDGET = { player: 6000, enemy: 2500, boss: 9000, weapon: 1500, prop: 1200, pickup: 600, santa: 4000 };
+const BUDGET = { player: 6000, enemy: 2500, boss: 9000, weapon: 1500, prop: 1200, pickup: 600, santa: 4000, goal: 2500 };
 const FRONT = ['head', 'jaw', 'eye', 'shield', 'jaw_l'];   // these must sit on the +Z side
-const all = ['player', 'player_elf', ...ids(types, 'WEAPON_IDS').map((w) => 'weapon_' + w), ...ids(types, 'ENEMY_IDS').map((e) => 'enemy_' + e), ...ids(types, 'BOSS_IDS'), ...ids(assets, 'PROP_IDS'), ...ids(assets, 'PICKUP_IDS'), ...ids(assets, 'SANTA_IDS')];
+const all = ['player', 'player_elf', ...ids(types, 'WEAPON_IDS').map((w) => 'weapon_' + w), ...ids(types, 'ENEMY_IDS').map((e) => 'enemy_' + e), ...ids(types, 'BOSS_IDS'), ...ids(assets, 'PROP_IDS'), ...ids(assets, 'PICKUP_IDS'), ...ids(assets, 'SANTA_IDS'), ...ids(assets, 'GOAL_IDS')];
 const argv = process.argv.slice(2), d = argv.indexOf('--dir'), dir = d < 0 ? root + 'public/models' : argv.splice(d, 2)[1];
 const names = argv.length ? argv : all;
 const CENTRED = ['body', 'head', 'jaw', 'eye', 'shield', 'sac', 'core', 'pack', 'lid', 'fuse'];
@@ -110,10 +114,10 @@ for (const name of names) {
   if (spec && Math.abs(h - spec[0]) > spec[0] * 0.03) err.push(`height ${h.toFixed(2)} != ${spec[0]}`);
   if (kind === 'prop') {
     if (h < 1 || h > 3.55) err.push(`height ${h.toFixed(2)}`);
-    const foot = Math.max(...pts.filter((p) => p[1] < 0.15).map((p) => Math.hypot(p[0], p[2]))); if (foot > 1.1) err.push(`footprint ${foot.toFixed(2)}`);
+    const foot = Math.max(...pts.filter((p) => p[1] < 0.15).map((p) => Math.hypot(p[0], p[2]))); if (foot > (/_(wall|pillar)/.test(name) ? 1.4 : 1.1)) err.push(`footprint ${foot.toFixed(2)}`);
   }
   if (kind === 'weapon') { const len = hi[2] - lo[2]; if (len < 0.68 || len > 1.35) err.push(`length ${len.toFixed(2)}`); if (hi[2] < -lo[2]) err.push('barrel does not point to +Z'); }
-  else if (name === 'enemy_floater' || name === 'enemy_wraith') { if (Math.abs((lo[1] + hi[1]) / 2 - 1.2) > 0.15) err.push(`centre at ${((lo[1] + hi[1]) / 2).toFixed(2)}`); }
+  else if (['enemy_floater', 'enemy_wraith', 'enemy_mask'].includes(name)) { if (Math.abs((lo[1] + hi[1]) / 2 - 1.2) > 0.15) err.push(`centre at ${((lo[1] + hi[1]) / 2).toFixed(2)}`); }
   else if (Math.abs(lo[1]) > 0.02) err.push(`base at ${lo[1].toFixed(2)}`);
   if (err.length) bad++; total += size;
   console.log(`${err.length ? 'FAIL' : 'ok  '} ${name.padEnd(19)} ${String(tris).padStart(5)} tris  ${(hi[0] - lo[0]).toFixed(2)}x${h.toFixed(2)}x${(hi[2] - lo[2]).toFixed(2)} m  ${(size / 1024).toFixed(0)} KB  ${have.length} parts${err.length ? '\n       ' + err.join('\n       ') : ''}`);

@@ -11,15 +11,16 @@ import type { Assets } from './assets';
 import type { CameraRig } from './camera';
 import type { Rng } from './rng';
 
-// ---------------------------------------------------------------- ids
-export const PLANET_IDS = ['mossara', 'cindral', 'glacius', 'yulheim'] as const;
+// ---------------------------------------------------------------- ids (their names and texts live in src/i18n)
+export const PLANET_IDS = ['mossara', 'ruinara', 'cindral', 'glacius', 'yulheim'] as const;
 export type PlanetId = (typeof PLANET_IDS)[number];
 
 export const ENEMY_IDS = [
   'grub', 'spitter', 'hopper', 'brute', 'dasher', 'bomber', 'shielder', 'burrower', 'broodmother', 'floater',
   'goblin', 'snowman', 'present', 'yulecat', 'wraith', 'krampus', 'icegolem',
+  'mask', 'sentinel', 'totem',
 ] as const;
-export const BOSS_IDS = ['boss_hive', 'boss_magma', 'boss_frost', 'boss_humbug'] as const;
+export const BOSS_IDS = ['boss_hive', 'boss_magma', 'boss_frost', 'boss_humbug', 'boss_titan'] as const;
 export type BossId = (typeof BOSS_IDS)[number];
 export type EnemyId = (typeof ENEMY_IDS)[number] | BossId;
 
@@ -32,14 +33,24 @@ export type Rarity = (typeof RARITIES)[number];
 export const GEAR_SLOTS = ['helmet', 'suit', 'boots', 'core'] as const;
 export type GearSlot = (typeof GEAR_SLOTS)[number];
 
+export const UPGRADE_IDS = [
+  'overcharge', 'cycler', 'hide', 'knit', 'plating', 'boots', 'optics', 'springs', 'tractor', 'scavenger', 'barrels',
+  'luck', 'edge', 'burst', 'drill', 'leech', 'incendiary', 'shockwave', 'thorns', 'streak', 'homing',
+  'split', 'volatile', 'drone', 'wildfire', 'chill', 'execute', 'storm', 'glass',
+] as const;
+export type UpgradeId = (typeof UPGRADE_IDS)[number];
+export type GearEffectId = 'scrap_rush' | 'berserk' | 'second_wind' | 'frost_shell' | 'ember_trail' | 'phase_soles' | 'nova' | 'quickdraw';
+/** The name of a found item is a pair of these, written out by the language files. */
+export type GearPrefix = 'worn' | 'patched' | 'dented' | 'issue' | 'spare' | 'tuned' | 'polished' | 'scout' | 'reinforced' | 'charged'
+  | 'void' | 'prism' | 'gravity' | 'phantom' | 'comet' | 'singularity' | 'starborn' | 'eclipse' | 'supernova' | 'eternal';
+export type GearNoun = 'visor' | 'dome' | 'fishbowl' | 'crown' | 'suit' | 'carapace' | 'shell' | 'harness'
+  | 'boots' | 'treads' | 'stompers' | 'skippers' | 'core' | 'reactor' | 'cell' | 'heart';
+
 export type StatusKind = 'burn' | 'freeze' | 'shock' | 'poison';
 
 // ---------------------------------------------------------------- planets (static data lives in core/planets.ts)
 export interface PlanetDef {
   id: PlanetId;
-  name: string;
-  tagline: string;
-  description: string;
   /** Sphere radius in metres. */
   radius: number;
   /** Number of waves; the last one is the boss wave. */
@@ -112,8 +123,6 @@ export interface System {
 
 export interface WeaponDef {
   id: WeaponId;
-  name: string;
-  description: string;
   damage: number;
   /** shots per second */
   fireRate: number;
@@ -135,12 +144,12 @@ export interface WeaponInstance {
 export interface GearItem {
   uid: number;
   slot: GearSlot;
-  name: string;
+  prefix: GearPrefix;
+  noun: GearNoun;
   rarity: Rarity;
   mods: StatMod[];
-  /** Optional unique effect text (epic / legendary). */
-  effect?: string;
-  effectId?: string;
+  /** Optional unique effect (epic / legendary). */
+  effect?: GearEffectId;
 }
 
 export interface PlayerSystem extends System {
@@ -161,6 +170,8 @@ export interface PlayerSystem extends System {
   readonly alive: boolean;
   /** 0..1, how far a teammate has helped a downed player up. Written by core/coop.ts. */
   help: number;
+  /** Holds an energy cell: slower, and the dash button throws it. Written by the objectives. */
+  carrying: boolean;
   /** Back on their feet with this share of the health. */
   revive(share: number): void;
   /** Applies armor, i-frames and god mode. `from` is a world point for knockback / hit direction. */
@@ -205,7 +216,7 @@ export interface ProjectileSpec {
   knockback?: number;
   color?: string;
   /** visual hint */
-  look?: 'bolt' | 'orb' | 'rocket' | 'flame' | 'disc' | 'acid' | 'shard' | 'fireball' | 'snow' | 'icicle' | 'cane' | 'gift' | 'stolen' | 'coal';
+  look?: 'bolt' | 'orb' | 'rocket' | 'flame' | 'disc' | 'acid' | 'shard' | 'fireball' | 'snow' | 'icicle' | 'cane' | 'gift' | 'stolen' | 'coal' | 'boulder';
   scale?: number;
 }
 export interface ProjectileSystem extends System {
@@ -227,6 +238,8 @@ export interface Enemy {
   readonly elite: boolean;
   /** false while burrowed / in the air: projectiles pass through. */
   readonly targetable: boolean;
+  /** One of the extra enemies of a map goal. They never end, so they drop nothing. */
+  readonly poor?: boolean;
 }
 export interface DamageOpts {
   /** Seat of the player who deals it. */
@@ -240,7 +253,7 @@ export interface DamageOpts {
 }
 export interface EnemySystem extends System {
   readonly list: readonly Enemy[];
-  spawn(type: EnemyId, pos?: THREE.Vector3, opts?: { elite?: boolean }): Enemy;
+  spawn(type: EnemyId, pos?: THREE.Vector3, opts?: { elite?: boolean; poor?: boolean }): Enemy;
   /** Returns the damage really dealt (0 if blocked). Emits enemy:hit and enemy:killed. */
   damage(enemy: Enemy, amount: number, opts?: DamageOpts): number;
   /** Alive AND targetable enemies whose body touches the circle. Pass `out` to avoid garbage. */
@@ -260,16 +273,20 @@ export interface WaveSystem extends System {
   readonly boss: Enemy | null;
   /** Emits wave:start. When everything is dead emits wave:cleared exactly once. */
   start(wave: number): void;
-  /** Debug: end the current wave now. */
+  /**
+   * Above 0 the wave does not end by killing: new groups keep coming, up to this share of the usual crowd.
+   * Set by the objectives, 0 again with every start.
+   */
+  pressure: number;
+  /** More enemies for the running wave, as a share of its size. */
+  swell(share: number): void;
+  /** End the current wave now: nobody else comes and the rest dies. */
   skip(): void;
 }
 
 // ---------------------------------------------------------------- loot & upgrades
 export interface UpgradeDef {
-  id: string;
-  name: string;
-  /** Final text, numbers included. */
-  description: string;
+  id: UpgradeId;
   rarity: Rarity;
   /** Short emoji-free icon key, UI maps it to an inline SVG. */
   icon: 'damage' | 'speed' | 'heart' | 'shield' | 'crit' | 'multi' | 'pierce' | 'area' | 'magnet' | 'luck'
@@ -284,7 +301,7 @@ export type RewardChoice =
 export interface LootSystem extends System {
   scrap: number;
   /** Upgrade id -> stacks */
-  readonly upgrades: ReadonlyMap<string, number>;
+  readonly upgrades: ReadonlyMap<UpgradeId, number>;
   readonly upgradeDefs: readonly UpgradeDef[];
   readonly equipped: Readonly<Record<GearSlot, GearItem | null>>;
   /** Unequipped gear, max 12. */
@@ -292,6 +309,8 @@ export interface LootSystem extends System {
   /** Rolls reward cards shown after a wave. */
   rollChoices(count?: number): RewardChoice[];
   applyChoice(choice: RewardChoice, replaceSlot?: number): void;
+  /** Cards still to pick after this wave. 1, or more after a greed altar. */
+  picks: number;
   readonly rerollCost: number;
   /** Pays and returns new choices, or null if too poor. */
   reroll(count?: number): RewardChoice[] | null;
@@ -301,7 +320,7 @@ export interface LootSystem extends System {
   salvage(uid: number): void;
   rollGear(rarity?: Rarity, slot?: GearSlot): GearItem;
   addGear(item: GearItem): void;
-  giveUpgrade(id: string): void;
+  giveUpgrade(id: UpgradeId): void;
   /** Something from the ground reaches this player. `shared`: a teammate picked it up. */
   gain(kind: PickupKind, amount: number, shared?: boolean): void;
   /** Rebuild player.stats. */
@@ -317,12 +336,64 @@ export interface DropSystem extends System {
   vacuum(): void;
 }
 
+// ---------------------------------------------------------------- objectives
+/**
+ * beacons: stand next to each of them. cells: carry them to the dock. ship: run there after the boss.
+ * signs: step on the stones in the order they flash. plates: press all of them at once, with stones or with somebody's weight.
+ */
+export type GoalKind = 'beacons' | 'cells' | 'signs' | 'plates' | 'ship';
+/** blood: health for a chest. duel: elites. greed: more enemies, more cards. trade: scrap for a chest. */
+export type AltarKind = 'blood' | 'duel' | 'greed' | 'trade';
+export type MarkIcon = 'beacon' | 'cell' | 'dock' | 'sign' | 'plate' | 'stone' | 'ship' | 'altar';
+/** Something on the map that is worth an arrow. `hot`: it flashes at this moment. */
+export interface MapMark { pos: THREE.Vector3; icon: MarkIcon; hot?: boolean }
+export interface Altar {
+  readonly kind: AltarKind;
+  readonly pos: THREE.Vector3;
+  /** What it takes: scrap or health points. 0 = nothing. */
+  price(seat: Seat): number;
+  canPay(seat: Seat): boolean;
+}
+export interface ObjectiveSystem extends System {
+  /** null = a plain wave. */
+  readonly goal: GoalKind | null;
+  /** Beacons lit, cells delivered, signs found, plates down. Ship: chests still on board. */
+  readonly done: number;
+  readonly total: number;
+  /** 0..1 over the whole goal. */
+  readonly progress: number;
+  /** Ship: seconds until it loses the next chest. */
+  readonly timeLeft: number;
+  /** null = none, or used already. */
+  readonly altar: Altar | null;
+  /** Where this player could go now. */
+  marks(seat: Seat, out: MapMark[]): MapMark[];
+}
+
 // ---------------------------------------------------------------- world, vfx, audio
 export interface Obstacle { pos: THREE.Vector3; radius: number }
+/** The way around walls, for planets with rooms. */
+export interface Ways {
+  /** Measures the way from everywhere to the nearest of these points. */
+  flood(targets: readonly THREE.Vector3[]): void;
+  /** Metres to walk to the nearest target of the last `flood`, and the number of that target. */
+  distance(pos: THREE.Vector3): number;
+  target(pos: THREE.Vector3): number;
+  /** True if nothing stands on the straight line. */
+  clear(from: THREE.Vector3, to: THREE.Vector3): boolean;
+  /** Writes the next point to walk to straight ahead. False if there is no way, or the target is right here. */
+  next(pos: THREE.Vector3, out: THREE.Vector3): boolean;
+}
 export interface WorldSystem extends System {
   readonly planet: PlanetDef;
   readonly radius: number;
   readonly obstacles: readonly Obstacle[];
+  /** The obstacles within 8 m of a point, maybe a few more. */
+  around(pos: THREE.Vector3): readonly Obstacle[];
+  /** Middles of the rooms that are kept free for goals. Empty on open planets. */
+  readonly rooms: readonly THREE.Vector3[];
+  /** Only on planets with walls. */
+  readonly ways: Ways | null;
   /** Build planet surface, props, sky, lights, hazards. Disposes the previous planet. */
   load(planet: PlanetDef): void;
   /** Push `pos` out of obstacles, in place, keeping it on the sphere. Returns true if it touched one. */
@@ -346,7 +417,7 @@ export interface VfxSystem extends System {
 export type SfxId =
   | 'shoot_blaster' | 'shoot_scatter' | 'shoot_pulse' | 'shoot_rail' | 'shoot_arc' | 'shoot_launcher' | 'shoot_flamer' | 'shoot_disc'
   | 'shoot_snowball' | 'shoot_icicle' | 'shoot_cane' | 'shoot_gift' | 'sleigh'
-  | 'hit' | 'crit' | 'explosion' | 'enemy_die' | 'enemy_shoot' | 'player_hurt' | 'player_die' | 'dash' | 'pickup' | 'chest'
+  | 'hit' | 'crit' | 'explosion' | 'enemy_die' | 'enemy_shoot' | 'player_hurt' | 'player_die' | 'dash' | 'pickup' | 'chest' | 'chime'
   | 'boss_roar' | 'wave_start' | 'wave_clear' | 'ui_hover' | 'ui_click' | 'ui_pick' | 'equip' | 'telegraph';
 export interface AudioSystem extends System {
   play(id: SfxId, opts?: { volume?: number; pitch?: number; pos?: THREE.Vector3 }): void;
@@ -444,6 +515,7 @@ export interface Ctx {
   drops: DropSystem;
   enemies: EnemySystem;
   waves: WaveSystem;
+  objectives: ObjectiveSystem;
   world: WorldSystem;
   vfx: VfxSystem;
   audio: AudioSystem;

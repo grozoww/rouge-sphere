@@ -32,6 +32,8 @@ export const PLAYER = {
   accel: 95,
   dashSpeed: 27, dashTime: 0.17, dashImmune: 0.27,
   hitImmune: 0.45,
+  /** Speed with an energy cell in the hands. */
+  carrySpeed: 0.75,
   knockback: 9, knockbackDecay: 11,
   hazardTick: 0.5, hazardDamage: 5,
   /** burn / poison from enemy shots, per second at difficulty 1 */

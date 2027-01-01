@@ -1,6 +1,9 @@
 import { COOP } from './coop';
 import type { SeatDevice } from './input';
 
+/** Why a device cannot join. */
+export type Refusal = 'full' | 'keyboardForTwo' | 'keyboardOut';
+
 /** Who has joined in the lobby, in the order of the seats. */
 export class Party {
   readonly devices: SeatDevice[] = [];
@@ -8,14 +11,14 @@ export class Party {
   has(d: SeatDevice) { return this.devices.includes(d); }
   get ready() { return this.devices.length >= 2; }
 
-  /** Returns why the device cannot join, or null when it is in. */
-  join(d: SeatDevice): string | null {
+  /** Returns null when the device is in. */
+  join(d: SeatDevice): Refusal | null {
     if (this.has(d)) return null;
     const { length } = this.devices;
-    if (length >= COOP.maxPlayers) return 'All four places are taken.';
+    if (length >= COOP.maxPlayers) return 'full';
     if (length >= COOP.keyboardPlayers) {
-      if (d === 'keyboard') return 'The keyboard can only join a game for two.';
-      if (this.has('keyboard')) return 'Three or four players need a gamepad each. Take the keyboard out first: press Esc.';
+      if (d === 'keyboard') return 'keyboardForTwo';
+      if (this.has('keyboard')) return 'keyboardOut';
     }
     this.devices.push(d);
     return null;

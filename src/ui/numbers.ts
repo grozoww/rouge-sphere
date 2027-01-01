@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import type { Ctx, Enemy } from '../core/types';
+import { t } from '../i18n';
 import { h } from './dom';
 import { formatHit } from './format';
 import { behindPlanet } from './project';
@@ -48,7 +49,7 @@ export class DamageNumbers {
     n.dx = (Math.random() - 0.5) * 64;
     n.world.copy(enemy.pos).setLength(enemy.pos.length() + (enemy.boss ? 4.5 : 1.4));
     n.el.className = `num ${blocked ? 'blocked' : crit ? 'crit' : ''}`;
-    n.el.textContent = blocked ? 'Blocked' : formatHit(amount);
+    n.el.textContent = blocked ? t.hud.blocked : formatHit(amount);
   }
   clear() { for (const n of this.pool) n.age = LIFE; }
 

@@ -7,6 +7,8 @@ import { renderSound } from './synth';
 import type { TrackId } from './tracks';
 
 const VOICES = 30, VARIANTS = 2;
+/** Pitch of every stone in the row, so the order can also be heard. */
+const SIGN_NOTES = [1, 1.26, 1.5, 2];
 /** At this distance in metres a sound is half as loud. */
 const HALF_DISTANCE = 13;
 
@@ -116,6 +118,13 @@ export function createAudio(ctx: Ctx): AudioSystem {
   e.on('player:died', () => at('player_die'));
   e.on('player:revived', () => at('wave_clear', undefined, 0.5, 1.3));
   e.on('player:dash', () => at('dash'));
+  e.on('goal:start', ({ goal }) => { if (goal === 'ship') at('sleigh', undefined, 1, 0.6); });
+  e.on('goal:step', ({ goal, lost }) => { if (lost) at('explosion', undefined, 0.5, 1.5); else if (goal !== 'signs') at('wave_clear', undefined, 0.7, 1.35); });
+  e.on('sign:flash', ({ note }) => at('chime', undefined, 1, SIGN_NOTES[note]));
+  e.on('plate:down', () => at('ui_click', undefined, 1.4, 0.5));
+  e.on('cargo:taken', () => at('equip'));
+  e.on('player:throw', () => at('shoot_disc', undefined, 1, 0.7));
+  e.on('altar:used', ({ altar, pos }) => at(altar === 'duel' || altar === 'greed' ? 'boss_roar' : 'chest', pos, 0.8, altar === 'duel' ? 1.5 : 1.2));
   e.on('pickup', ({ kind, shared }) => shared || at(kind === 'chest' ? 'chest' : 'pickup', undefined, kind === 'health' ? 1.5 : 1, kind === 'health' ? 0.75 : 1));
   e.on('gear:found', () => at('chest', undefined, 0.7, 1.2));
   return audio;

@@ -28,19 +28,3 @@ export function computeStats(mods: Iterable<StatMod>, out: Stats = { ...BASE_STA
   }
   return out;
 }
-
-const LABEL: Record<StatKey, string> = {
-  maxHp: 'max health', regen: 'health per second', armor: 'damage reduction', moveSpeed: 'move speed', damage: 'damage', fireRate: 'fire rate',
-  projectileSpeed: 'projectile speed', area: 'area size', scrapGain: 'scrap', luck: 'luck', projectileCount: 'projectile', pierce: 'pierce',
-  critChance: 'crit chance', critDamage: 'crit damage', lifesteal: 'of damage dealt returns as health', pickupRadius: 'pickup radius', dashCooldown: 'dash cooldown',
-};
-const AS_PERCENT: ReadonlySet<StatKey> = new Set(['armor', 'critChance', 'critDamage', 'lifesteal']);
-const num = (v: number) => String(Math.round(v * 10) / 10);
-const signed = (v: number, unit = '') => `${v < 0 ? '-' : '+'}${num(Math.abs(v))}${unit}`;
-
-export function describeMod(m: StatMod): string {
-  const parts: string[] = [];
-  if (m.add) parts.push(AS_PERCENT.has(m.stat) ? signed(m.add * 100, '%') : signed(m.add, m.stat === 'pickupRadius' ? ' m' : ''));
-  if (m.mul) parts.push(signed(m.mul * 100, '%'));
-  return `${parts.join(' and ')} ${LABEL[m.stat]}`;
-}

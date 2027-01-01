@@ -9,6 +9,7 @@ import { ColliderView } from './debug';
 import { Ground } from './ground';
 import { inPool, makeLayout, type Layout } from './layout';
 import { Lighting } from './lighting';
+import { Nav } from './nav';
 import { buildProps, footprint } from './props';
 import { Sky } from './sky';
 import { THEMES } from './themes';
@@ -17,13 +18,13 @@ import { THEMES } from './themes';
 const MAP_SIZE: Record<Settings['quality'], { ground: number; sky: number }> = { low: { ground: 384, sky: 256 }, medium: { ground: 768, sky: 384 }, high: { ground: 1536, sky: 512 } };
 
 interface Loaded {
-  root: Group; layout: Layout; grid: ObstacleGrid; ground: Ground; sky: Sky; light: Lighting; clutter: Clutter; colliders: ColliderView;
+  root: Group; layout: Layout; grid: ObstacleGrid; ways: Nav | null; rooms: Vector3[]; ground: Ground; sky: Sky; light: Lighting; clutter: Clutter; colliders: ColliderView;
   props: { dispose(): void }; /** One per camera. */ views: CullView[]; fields: Culled[];
 }
 
 export function createWorld(ctx: Ctx): WorldSystem {
   let planet!: PlanetDef, now: Loaded | null = null, quality = ctx.settings.values.quality;
-  const uPlayer = { value: new Vector3() }, uTime = { value: 0 }, none: Obstacle[] = [];
+  const uPlayer = { value: new Vector3() }, uTime = { value: 0 }, none: Obstacle[] = [], nowhere: Vector3[] = [];
 
   function unload() {
     if (!now) return;
@@ -55,6 +56,8 @@ export function createWorld(ctx: Ctx): WorldSystem {
     get planet() { return planet; },
     get radius() { return planet.radius; },
     get obstacles() { return now?.layout.obstacles ?? none; },
+    get rooms() { return now?.rooms ?? nowhere; },
+    get ways() { return now?.ways ?? null; },
 
     load(next) {
       unload();
@@ -65,9 +68,9 @@ export function createWorld(ctx: Ctx): WorldSystem {
       const seed = Math.floor(ctx.rng.next() * 2 ** 32), layout = makeLayout(seed, theme, R, kinds.map(footprint));
       const root = new Group();
       root.name = `world-${next.id}`;
-      const clutter = new Clutter(theme, layout, R, seed + 2, uTime), props = buildProps(kinds, layout.props, R, uPlayer);
+      const grid = new ObstacleGrid(layout.obstacles, R), clutter = new Clutter(theme, layout, grid, R, seed + 2, uTime), props = buildProps(kinds, layout.props, R, uPlayer);
       now = {
-        root, layout, grid: new ObstacleGrid(layout.obstacles, R),
+        root, layout, grid, ways: layout.rooms.length ? new Nav(grid, R) : null, rooms: layout.rooms.filter((r) => r.free).map((r) => r.pos),
         ground: new Ground(ctx.renderer, next.id, R, theme, layout.pools, layout.shape, MAP_SIZE[quality].ground),
         sky: new Sky(ctx.renderer, theme, R, seed + 1, MAP_SIZE[quality].sky), light: new Lighting(ctx, theme, R),
         clutter, props, colliders: new ColliderView(ctx, layout, R), views: [], fields: [...clutter.fields, ...props.fields],
@@ -79,6 +82,7 @@ export function createWorld(ctx: Ctx): WorldSystem {
     },
 
     collide: (pos, radius) => now?.grid.resolve(pos, radius) ?? false,
+    around: (pos) => now?.grid.around(pos) ?? none,
     isHazard: (pos) => !!now && inPool(now.layout.pools, now.layout.shape, pos, planet.radius),
 
     render(dt) {

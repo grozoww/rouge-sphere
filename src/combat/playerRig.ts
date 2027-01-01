@@ -4,7 +4,7 @@ import { Marker } from './marker';
 import type { Ctx, PlanetDef, WeaponId } from '../core/types';
 
 const HIPS = 0.75;
-/** Where the hands meet, in game axes. See docs/ART.md. */
+/** Where the hands meet, in game axes. See docs/tech/ART.md. */
 const GRIP = new Vector3(0, 1.0, 0.45);
 const STRIDE = 2.3, SWING = 0.85;
 const UPPER = ['body', 'head', 'arm_l', 'arm_r', 'pack'] as const;

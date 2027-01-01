@@ -1,12 +1,12 @@
 import { Vector3 } from 'three';
 import { anyTangent, directionTo, moveOnSphere, pointAt, randomAround, rotateTangent, toTangent } from '../core/sphere';
 import { nearestSeat, quake, randomSeat } from '../core/coop';
-import type { Ctx, DamageOpts, Enemy, EnemyId, EnemySystem, PlanetId, ProjectileSpec } from '../core/types';
+import type { Ctx, DamageOpts, Enemy, EnemyId, EnemySystem, PlanetId, ProjectileSpec, Ways } from '../core/types';
 import { BOSS_IDS } from '../core/types';
 import { makeActor, type Actor } from './actor';
 import { BRAINS } from './brains';
 import { BOSS_BRAINS } from './bosses';
-import { BOMBS, DEATH_TIME, DEFS, ELITE, EMERGE_TIME, STATUS, TEAM, TUNE, scaleDamage, scaleHp, teamScale } from './data';
+import { BOMBS, DEATH_TIME, DEFS, ELITE, EMERGE_TIME, STATUS, TEAM, TUNE, WAVES, scaleDamage, scaleHp, teamScale } from './data';
 import { Grid } from './grid';
 import { GroundFx } from './groundfx';
 import { EnemyRenderer } from './renderer';
@@ -23,6 +23,10 @@ const _v = new Vector3(), _w = new Vector3(), _u = new Vector3(), _step = new Ve
 const near: Actor[] = [];
 /** Another player must be this much closer before a hunter changes its mind. */
 const SWITCH = 0.7;
+/** Planets with walls: seconds between two measurements of the way to the players, and between two looks of one enemy. */
+const FLOOD = 0.25, LOOK = 0.15;
+/** Added to the way around a wall: further than any attack reaches, and far enough to hurry. */
+const UNSEEN = 14;
 
 export class EnemySim implements EnemySystem {
   /** Set by the wave system when only leftovers remain: everybody comes to the player and births stop. */
@@ -36,6 +40,9 @@ export class EnemySim implements EnemySystem {
   private dirty = true;
   private nextId = 1;
   private renderer: EnemyRenderer;
+  private floodT = 0;
+  private goals: Vector3[] = [];
+  private goalSeats: number[] = [];
 
   constructor(readonly ctx: Ctx) {
     this.renderer = new EnemyRenderer(ctx);
@@ -46,10 +53,11 @@ export class EnemySim implements EnemySystem {
   get list(): readonly Enemy[] { return this.actors; }
 
   // ------------------------------------------------------------ interface
-  spawn(type: EnemyId, pos?: Vector3, opts: { elite?: boolean } = {}): Actor {
+  spawn(type: EnemyId, pos?: Vector3, opts: { elite?: boolean; poor?: boolean } = {}): Actor {
     const { ctx } = this, R = ctx.world.radius, def = DEFS[type], boss = isBoss(type), elite = !!opts.elite && !boss;
     const a = makeActor(this.nextId++, type, def, boss, elite, ctx.rng.next(), ctx.seats[0]!.ctx.player);
     const wave = ctx.waves?.wave ?? 0, difficulty = ctx.world.planet.difficulty;
+    a.poor = opts.poor ?? false;
     a.size = elite ? ELITE.size : 1;
     a.radius = def.radius * a.size;
     a.maxHp = a.hp = Math.round(def.hp * scaleHp(difficulty, wave, boss, def.hpShare) * (elite ? ELITE.hp : 1) * teamScale(ctx.seats.length, boss ? TEAM.bossHp : TEAM.hp));
@@ -115,6 +123,7 @@ export class EnemySim implements EnemySystem {
     this.actors.length = this.dead.length = this.blasts.length = this.shockwaves.length = 0;
     this.hunt = false;
     this.dirty = true;
+    this.floodT = 0;
     this.fx.reset();
   }
 
@@ -126,6 +135,7 @@ export class EnemySim implements EnemySystem {
     actors.length = n;
     this.dirty = true;
     this.fx.clear();
+    if ((this.floodT -= dt) <= 0) this.measure();
     for (let i = this.dead.length - 1; i >= 0; i--) if ((this.dead[i]!.dying -= dt) <= 0) this.dead.splice(i, 1);
     for (let i = 0; i < n; i++) {
       const a = actors[i]!;
@@ -153,6 +163,7 @@ export class EnemySim implements EnemySystem {
     this.choosePrey(a);
     a.dist = a.pos.angleTo(a.prey.pos) * R;
     directionTo(a.pos, a.prey.pos, a.toPlayer);
+    if (ctx.world.ways) this.findWay(a, ctx.world.ways, dt);
     if (a.toPlayer.lengthSq() === 0) a.toPlayer.copy(a.fwd);
     if (a.frozenT > 0) a.vel.set(0, 0, 0);
     else { a.t += dt; a.cd2 -= dt; if (!a.boss) a.cd -= dt; BRAIN_TABLE[a.type](a, dt, this); }
@@ -164,17 +175,43 @@ export class EnemySim implements EnemySystem {
     moveOnSphere(a.pos, _step, dt, R);
     a.walk += a.vel.length() * dt;
     a.knock.multiplyScalar(Math.exp(-7 * dt));
-    a.blockedByWall = this.grounded(a) && ctx.world.collide(a.pos, Math.min(a.radius, 1.1));
+    a.blockedByWall = this.solid(a) && ctx.world.collide(a.pos, Math.min(a.radius, 1.1));
     // pushed back by an obstacle for a while: go around it
     a.stuck = speed > 1 && a.blockedByWall && a.pos.distanceTo(_before) < speed * dt * 0.35 ? a.stuck + dt : Math.max(0, a.stuck - dt * 0.6);
   }
   /** The nearest player who stands. It never changes in the middle of an attack, unless the target goes down. */
   private choosePrey(a: Actor) {
+    const { ways } = this.ctx.world;
+    if (this.ctx.seats.length > 1 && ways) {
+      // the nearest on foot, not through the wall
+      const seat = this.ctx.seats[this.goalSeats[ways.target(a.pos)] ?? -1];
+      if (seat && (!a.prey.alive || a.state === 'chase' && a.wayT <= 0)) a.prey = seat.ctx.player;
+      return;
+    }
     if (this.ctx.seats.length === 1) { a.prey = this.ctx.seats[0]!.ctx.player; return; }
     const best = nearestSeat(this.ctx, a.pos).ctx.player;
     if (best === a.prey) return;
     const free = a.state === 'chase' || a.state === 'under';
     if (!a.prey.alive || free && a.pos.angleTo(best.pos) < a.pos.angleTo(a.prey.pos) * SWITCH) a.prey = best;
+  }
+  /** Counts the way to every player who stands. Also called when somebody is about to ask for it. */
+  measure() {
+    const { ways } = this.ctx.world;
+    if (!ways) return;
+    this.floodT = FLOOD;
+    this.goals.length = this.goalSeats.length = 0;
+    for (const s of this.ctx.seats) if (s.ctx.player.alive) { this.goals.push(s.ctx.player.pos); this.goalSeats.push(s.index); }
+    ways.flood(this.goals);
+  }
+  private findWay(a: Actor, ways: Ways, dt: number) {
+    if ((a.wayT -= dt) <= 0) {
+      a.wayT = LOOK * (0.8 + a.seed * 0.4);
+      a.seen = ways.clear(a.pos, a.prey.pos);
+      if (!a.seen && !ways.next(a.pos, a.way)) a.way.copy(a.prey.pos);
+    }
+    if (a.seen) return;
+    a.dist = Math.max(a.dist, Math.min(ways.distance(a.pos), 200)) + UNSEEN;
+    if (a.state === 'chase') directionTo(a.pos, a.way, a.toPlayer);
   }
   /** Moving along the sphere tilts the tangent plane: put every stored direction back on it. */
   private onTangent(a: Actor) {
@@ -182,6 +219,8 @@ export class EnemySim implements EnemySystem {
     toTangent(a.vel, a.pos); toTangent(a.knock, a.pos); toTangent(a.dir, a.pos);
     if (a.dir.lengthSq() > 1e-9) a.dir.normalize();
   }
+  /** Stopped by obstacles. Flyers pass over everything but the walls of a building. */
+  private solid(a: Actor) { return this.grounded(a) || (!!a.def.flies && !!this.ctx.world.ways); }
   private grounded(a: Actor) { return !a.def.flies && a.height < 0.8 && a.sink < 0.6; }
 
   /** Only bodies in the same layer push each other: 0 ground, 1 underground, 2 flying, -1 in mid-jump. */
@@ -207,7 +246,11 @@ export class EnemySim implements EnemySystem {
     }
     for (const a of this.actors) {
       if (!a.alive) continue;
-      if (!this.grounded(a)) { this.onTangent(a); continue; }
+      if (!this.grounded(a)) {
+        if (this.solid(a)) ctx.world.collide(a.pos, Math.min(a.radius, 1.1));
+        this.onTangent(a);
+        continue;
+      }
       for (const { ctx: { player } } of ctx.seats) {
         const gap = (a.radius + player.radius) * 0.9 - a.pos.distanceTo(player.pos);
         if (gap <= 0 || !player.alive) continue;
@@ -365,7 +408,7 @@ export class EnemySim implements EnemySystem {
   /** Walk along tangent `dir`, bending around obstacles. `face` = false keeps the current facing. */
   walk(a: Actor, dir: Vector3, speed: number, dt: number, face = true) {
     _step.copy(dir);
-    if (this.grounded(a)) {
+    if (this.solid(a)) {
       if ((a.avoidT -= dt) <= 0) { a.avoidT = 0.12; a.avoid = this.lookAhead(a, dir); }
       if (a.avoid !== 0) rotateTangent(_step, a.pos, a.avoid);
     }
@@ -381,7 +424,7 @@ export class EnemySim implements EnemySystem {
     let best = 3 + body, angle = 0;
     _u.copy(a.pos).normalize();
     _w.crossVectors(_u, dir);
-    for (const o of this.ctx.world.obstacles) {
+    for (const o of this.ctx.world.around(a.pos)) {
       _v.subVectors(o.pos, a.pos);
       const ahead = _v.dot(dir);
       if (ahead < 0 || ahead - o.radius > best) continue;
@@ -419,6 +462,16 @@ export class EnemySim implements EnemySystem {
       if (!player.alive || pos.angleTo(player.pos) * this.ctx.world.radius > radius + player.radius * 0.6) continue;
       player.takeDamage(Math.round(damage), pos);
       if (slow) player.slow(slow, slowTime);
+    }
+  }
+  /** Damages every player on a line along the ground from the enemy. It follows the curve of the planet: the great circle through `dir`. */
+  hitLine(a: Actor, dir: Vector3, length: number, width: number, damage: number) {
+    const R = this.ctx.world.radius;
+    for (const { ctx: { player } } of this.ctx.seats) {
+      const facing = dir.dot(directionTo(a.pos, player.pos, _w)), dist = a.pos.angleTo(player.pos) * R;
+      if (!player.alive || facing <= 0 || dist > length + player.radius) continue;
+      const side = Math.sin(dist / R) * R * Math.sqrt(Math.max(0, 1 - facing * facing));
+      if (side < width + player.radius) player.takeDamage(Math.round(damage * a.power), a.pos);
     }
   }
   blast(pos: Vector3, delay: number, radius: number, a: Actor) {
@@ -471,16 +524,19 @@ export class EnemySim implements EnemySystem {
     const { ctx } = this, { player } = randomSeat(ctx).ctx;
     for (let i = 0; i < 30; i++) {
       randomAround(ctx.rng, player.pos, min, max, ctx.world.radius, out);
-      if (this.isFree(out, radius) && this.distance(out) > min * 0.9) break;
+      if (this.isFree(out, radius) && this.distance(out) > min * 0.9 && this.reachable(out)) return out;
     }
+    ctx.world.collide(out, radius);
     return out;
   }
   /** Metres to the nearest player who stands. */
   distance(pos: Vector3) { return pos.angleTo(nearestSeat(this.ctx, pos).ctx.player.pos) * this.ctx.world.radius; }
+  /** Not on the far side of a long wall. */
+  reachable(pos: Vector3) { const { ways } = this.ctx.world; return !ways || ways.distance(pos) < WAVES.maxWalk; }
   isFree(pos: Vector3, radius: number) {
     const { world } = this.ctx;
     if (world.isHazard(pos)) return false;
-    for (const o of world.obstacles) if (o.pos.distanceTo(pos) < o.radius + radius + 0.3) return false;
+    for (const o of world.around(pos)) if (o.pos.distanceTo(pos) < o.radius + radius + 0.3) return false;
     return true;
   }
 }

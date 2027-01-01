@@ -1,14 +1,14 @@
-import { weaponDamage } from '../combat';
+import { upgradeText, weaponDamage, weaponText } from '../combat';
 import { PAD } from '../core/input';
 import { RARITIES, type Ctx, type RewardChoice, type Seat, type WeaponInstance } from '../core/types';
+import { num, t } from '../i18n';
 import { button, classSink, h, type Screen, type Shell } from './dom';
-import { formatBig, glueUnits, needsSlot, trim } from './format';
+import { formatBig, glueUnits, needsSlot } from './format';
 import { hint } from './hints';
 import { icon, weaponIcon } from './icons';
 import { neighbour } from './focus';
-import { RARITY_NAME } from './names';
 import { PadMenu } from './pad';
-import { NO_PAD, Pane, playerTag } from './pane';
+import { noPad, Pane, playerTag } from './pane';
 
 /** Late clicks and key presses from the fight must not pick a card. */
 const GUARD = 0.55;
@@ -28,9 +28,9 @@ function createChoice(ctx: Ctx, alone: boolean, openInventory: () => void): Choi
   const ready = () => ctx.game.state === 'reward' && age >= GUARD && leaving < 0;
 
   function pips(taken: number, max: number) {
-    if (max > 8) return h('span', 'pips-text', `${taken} of ${max}`);
+    if (max > 8) return h('span', 'pips-text', t.reward.of(taken, max));
     const row = h('span', 'pips');
-    row.setAttribute('aria-label', `${taken} of ${max} taken`);
+    row.setAttribute('aria-label', t.ui.taken(taken, max));
     for (let i = 0; i < max; i++) row.append(h('i', i < taken ? 'on' : i === taken ? 'next' : ''));
     return row;
   }
@@ -38,11 +38,11 @@ function createChoice(ctx: Ctx, alone: boolean, openInventory: () => void): Choi
   function gunFacts(c: Extract<RewardChoice, { kind: 'weapon' }>) {
     const def = ctx.weapons.defs[c.weapon], old = c.owned;
     const rarity = old && RARITIES.indexOf(old.rarity) > RARITIES.indexOf(c.rarity) ? old.rarity : c.rarity;
-    const damage = trim(weaponDamage({ def, rarity, level: old ? old.level + 1 : 1 }));
+    const damage = num(weaponDamage({ def, rarity, level: old ? old.level + 1 : 1 }));
     return h('span', 'gun-facts', ...([
-      ['Damage', `${old ? `${trim(weaponDamage(old))} to ` : ''}${damage}${def.projectiles > 1 ? ` ×${def.projectiles}` : ''}`],
-      ['Shots per second', trim(def.fireRate)],
-      ['Range', `${trim(def.range, 0)} m`],
+      [t.ui.damage, `${old ? t.reward.change(num(weaponDamage(old)), damage) : damage}${def.projectiles > 1 ? ` ×${def.projectiles}` : ''}`],
+      [t.reward.rate, num(def.fireRate)],
+      [t.reward.range, num(def.range, 0) + t.units.metres],
     ] as const)
       .map(([k, v]) => h('span', '', h('span', 'gun-label', k), h('b', '', v))));
   }
@@ -52,19 +52,18 @@ function createChoice(ctx: Ctx, alone: boolean, openInventory: () => void): Choi
     if (c.kind === 'upgrade') {
       const u = c.upgrade;
       rarity = u.rarity;
-      art = icon(u.icon); name = u.name; text = u.description;
+      art = icon(u.icon); name = t.upgrades[u.id].name; text = upgradeText(u, ctx.world.planet.weapons);
       state = pips(c.stacks, u.maxStacks);
     } else {
-      const def = ctx.weapons.defs[c.weapon];
       rarity = c.rarity;
-      art = weaponIcon(c.weapon); name = def.name; text = def.description;
-      state = h('span', 'pips-text', c.owned ? `Level ${c.owned.level} to ${c.owned.level + 1}` : 'New weapon');
+      art = weaponIcon(c.weapon); name = t.weapons[c.weapon].name; text = weaponText(c.weapon);
+      state = h('span', 'pips-text', c.owned ? t.reward.levelUp(c.owned.level, c.owned.level + 1) : t.reward.newGun);
       extra = gunFacts(c);
     }
     const b = button(`card-${i + 1}`, [
       h('span', 'cart-art', art, hint(String(i + 1), null)),
       h('span', 'cart-body', h('strong', 'cart-name', name), h('span', 'cart-text', glueUnits(text)), extra,
-        h('span', 'cart-state', h('span', 'rarity-word', RARITY_NAME[rarity]), state)),
+        h('span', 'cart-state', h('span', 'rarity-word', t.rarity[rarity]), state)),
       h('span', 'cart-pins'),
     ], () => pick(i), { cls: `cart r-${rarity}`, sfx: 'ui_pick' });
     b.style.setProperty('--i', String(i));
@@ -73,8 +72,8 @@ function createChoice(ctx: Ctx, alone: boolean, openInventory: () => void): Choi
   function slotCard(w: WeaponInstance, i: number): HTMLElement {
     return button(`slot-${i + 1}`, [
       h('span', 'slot-art', weaponIcon(w.def.id)),
-      h('strong', '', w.def.name),
-      h('span', 'slot-info', `${RARITY_NAME[w.rarity]}, level ${w.level}`),
+      h('strong', '', t.weapons[w.def.id].name),
+      h('span', 'slot-info', t.ui.gun(w.rarity, w.level)),
       hint(String(i + 1), null),
     ], () => pick(i), { cls: `slot-card cut r-${w.rarity}`, sfx: 'ui_pick' });
   }
@@ -83,31 +82,31 @@ function createChoice(ctx: Ctx, alone: boolean, openInventory: () => void): Choi
     el.classList.remove('leaving');
     el.classList.toggle('done', done);
     if (done) {
-      title.textContent = 'Ready';
-      note.textContent = 'The others are still picking.';
+      title.textContent = t.reward.ready;
+      note.textContent = t.reward.waiting;
       cards.replaceChildren();
       foot.replaceChildren();
       return;
     }
     if (swap?.kind === 'weapon') {
-      title.textContent = 'All three slots are full';
-      note.textContent = `Which weapon does the ${ctx.weapons.defs[swap.weapon].name} replace? It is gone for good.`;
+      title.textContent = t.reward.full;
+      note.textContent = t.reward.replace(swap.weapon);
       cards.className = 'cards slots';
       cards.replaceChildren(...ctx.weapons.slots.map((w, i) => slotCard(w!, i)));
-      foot.replaceChildren(button('slot-back', 'Back to the cards', cancelSwap, { cls: 'cut', key: 'Esc' }));
+      foot.replaceChildren(button('slot-back', t.reward.toCards, cancelSwap, { cls: 'cut', key: 'Esc' }));
       return;
     }
     const some = choices.length > 0;
-    title.textContent = some ? 'Pick one' : `Wave ${ctx.waves.wave} cleared`;
-    note.textContent = some ? `Wave ${ctx.waves.wave} of ${ctx.waves.total} cleared.` : 'Nothing to pick this time.';
+    title.textContent = some ? t.reward.pick : t.reward.cleared(ctx.waves.wave);
+    note.textContent = !some ? t.reward.nothing : ctx.loot.picks > 1 ? t.reward.again : t.reward.clearedOf(ctx.waves.wave, ctx.waves.total);
     cards.className = 'cards';
     cards.replaceChildren(...choices.map(card));
     const { scrap, rerollCost } = ctx.loot;
     foot.replaceChildren(
       h('span', 'purse', icon('scrap'), h('b', '', formatBig(scrap))),
-      ...(some ? [button('reroll', ['Reroll ', h('span', 'price', icon('scrap'), String(rerollCost))], reroll, { cls: 'cut', key: 'R', disabled: scrap < rerollCost })] : []),
-      button('inventory', 'Inventory', () => { if (leaving < 0) openInventory(); }, { cls: 'cut', key: 'Tab' }),
-      button('skip', some ? 'Skip' : 'Continue', () => { if (ready()) leave(); }, { cls: some ? 'cut' : 'primary cut', autofocus: !some }));
+      ...(some ? [button('reroll', [`${t.reward.reroll} `, h('span', 'price', icon('scrap'), String(rerollCost))], reroll, { cls: 'cut', key: 'R', disabled: scrap < rerollCost })] : []),
+      button('inventory', t.ui.inventory, () => { if (leaving < 0) openInventory(); }, { cls: 'cut', key: 'Tab' }),
+      button('skip', some ? t.reward.skip : t.reward.next, () => { if (ready()) leave(); }, { cls: some ? 'cut' : 'primary cut', autofocus: !some }));
   }
   function cancelSwap() { swap = null; build(); focusFirst(); }
   const focusFirst = () => { if (alone) cards.querySelector('button')?.focus({ preventScroll: true }); };
@@ -126,6 +125,7 @@ function createChoice(ctx: Ctx, alone: boolean, openInventory: () => void): Choi
     cards.children[i]?.classList.add('picked');
     leave();
   }
+  function deal() { age = 0; leaving = -1; swap = null; choices = ctx.loot.rollChoices(); build(); }
   function leave() { leaving = LEAVE; el.classList.add('leaving'); }
   function reroll() {
     if (!ready() || swap) return;
@@ -139,13 +139,14 @@ function createChoice(ctx: Ctx, alone: boolean, openInventory: () => void): Choi
   return {
     el,
     get done() { return done; },
-    enter() { done = false; age = 0; leaving = -1; swap = null; choices = ctx.loot.rollChoices(); build(); },
+    enter() { done = false; deal(); },
     show() { if (leaving < 0) build(); },
     update(dt) {
       age += dt;
       if (leaving < 0) return;
       leaving -= dt;
       if (leaving >= 0) return;
+      if (--ctx.loot.picks > 0) { deal(); return focusFirst(); }
       done = true;
       if (!alone) build();
     },
@@ -164,7 +165,7 @@ function createChoice(ctx: Ctx, alone: boolean, openInventory: () => void): Choi
 /** One part of a split screen: the cards of a player and the control they have selected. */
 function createPart(seat: Seat, openInventory: () => void) {
   const { ctx } = seat, choice = createChoice(ctx, false, openInventory), pad = new PadMenu();
-  const el = h('div', 'reward-part', choice.el, h('div', 'lost-note', NO_PAD)), pane = new Pane(el, seat), setLost = classSink(el, 'is-lost');
+  const el = h('div', 'reward-part', choice.el, h('div', 'lost-note', noPad)), pane = new Pane(el, seat), setLost = classSink(el, 'is-lost');
   let at: HTMLElement | null = null;
   /** The press that closed the screen on top must not touch the cards as well. */
   let covered = false;

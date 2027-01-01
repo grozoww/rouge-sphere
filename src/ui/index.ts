@@ -2,9 +2,10 @@ import './ui.css';
 import { PAD, type InputMode, type PlayerInput } from '../core/input';
 import { PLANETS } from '../core/planets';
 import type { Ctx, GameState, PlanetId, UiSystem } from '../core/types';
+import { lang } from '../i18n';
 import { createControls } from './controls';
 import { createDebug } from './debug';
-import { Tooltip, attrSink, h, type Screen, type ScreenId, type Shell } from './dom';
+import { Tooltip, attrSink, h, retranslate, type Screen, type ScreenId, type Shell } from './dom';
 import { createHud } from './hud';
 import { createInventory } from './inventory';
 import { createLobby } from './lobby';
@@ -183,6 +184,12 @@ export function createUi(ctx: Ctx): UiSystem {
 
   watchFullscreen(() => settings.sync(), () => ctx.game.pause());
 
+  page.lang = lang;
+  ctx.events.on('settings', () => {
+    if (page.lang === lang) return;
+    page.lang = lang;
+    retranslate(root);
+  });
   ctx.events.on('state', onState);
   ctx.events.on('planet:loaded', (e) => setAccent(e.planet));
   setAccent(ctx.game.planet.id);

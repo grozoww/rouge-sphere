@@ -7,7 +7,7 @@
 - Origin on the ground between the feet, centre of the footprint. Weapons: origin at the grip, barrel along forward.
 - Each animated part is ONE mesh object with the name from the table; the object origin is its joint (hip, shoulder, hinge). Code rotates parts around it. Parts are direct children of the scene root: no nesting, no armatures, no baked animation.
 - Colour: at most 2 materials per part, `base` (vertex colours or flat colours, rough) and `glow` (emissive). At most 4 materials per model. No image textures.
-- Budget (triangles): player 6k, enemy 2.5k, boss 9k, weapon 1.5k, prop 1.2k, pickup 600.
+- Budget (triangles): player 6k, enemy 2.5k, boss 9k, weapon 1.5k, prop 1.2k, pickup 600, goal 2.5k.
 
 | Model | Size (height) | Parts |
 |---|---|---|
@@ -41,6 +41,14 @@
 | prop_mushroom, prop_fern, prop_pod, prop_rock_moss | 1.2..3.5 | one or more meshes, names free |
 | prop_basalt, prop_vent, prop_bones, prop_obsidian | 1..3.5 | same |
 | prop_crystal, prop_icespike, prop_frozen_tree, prop_rock_ice | 1..3.5 | same |
+| prop_column, prop_gate, prop_idol, prop_obelisk | 1.5..4 | same |
+| prop_wall, prop_wall_broken, prop_pillar | 2.5, 2.3, 3 | same. A piece of wall is 2.2 m long and lies along X |
+| goal_beacon | 3.3 | body, crystal (spins) |
+| goal_altar | 3 | body, orb (spins) |
+| goal_cell, goal_dock, goal_ship | 1, 1.5, 2.9 | body |
+| goal_sign | 2.9 | body, glyph_1 to glyph_4 (the game shows one of them) |
+| goal_plate | 0.8 | body, plate (goes down) |
+| goal_stone | 1 | body |
 | pickup_scrap, pickup_health, pickup_chest | 0.4, 0.5, 0.8 | body; the chest also has lid |
 
 Prop footprint radius at ground level about 0.7 (trunk / base); the top may be wider.

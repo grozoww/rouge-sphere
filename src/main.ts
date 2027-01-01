@@ -12,6 +12,7 @@ import { SettingsStore } from './core/settings';
 import type { Ctx, PlanetId, System } from './core/types';
 import { createDrops, createLoot, createPlayer, createProjectiles, createSanta, createWeapons } from './combat';
 import { createEnemies, createWaves } from './enemies';
+import { createObjectives } from './objectives';
 import { createWorld } from './world';
 import { createVfx } from './vfx';
 import { createAudio } from './audio';
@@ -108,10 +109,11 @@ async function boot() {
   });
   ctx.enemies = createEnemies(ctx);
   ctx.waves = createWaves(ctx);
+  ctx.objectives = createObjectives(ctx);
   ctx.game = game = new Game(ctx, (party) => { seats.setup(party); applySettings(); resize(); });
   ctx.world.load(PLANETS.mossara);
   ctx.ui = createUi(ctx);
-  order = [forEach((c) => c.player), forEach((c) => c.weapons), ctx.projectiles, ctx.enemies, ctx.waves, ctx.drops, createSanta(ctx), forEach((c) => c.loot), ctx.world, ctx.vfx, ctx.audio, ctx.ui];
+  order = [forEach((c) => c.player), forEach((c) => c.weapons), ctx.projectiles, ctx.enemies, ctx.objectives, ctx.waves, ctx.drops, createSanta(ctx), forEach((c) => c.loot), ctx.world, ctx.vfx, ctx.audio, ctx.ui];
   events.on('settings', () => { applySettings(); resize(); });
   addEventListener('resize', resize);
   // a menu covers the sticks, so lift the fingers; held keys and buttons are tracked everywhere and go on after a pause

@@ -1,6 +1,8 @@
+import { isLang, pickLanguage, setLanguage, type Lang } from '../i18n';
 import type { EventBus } from './events';
 
 export interface Settings {
+  language: Lang;
   master: number; sfx: number; music: number;
   quality: 'low' | 'medium' | 'high';
   screenShake: number;
@@ -16,12 +18,13 @@ export interface Settings {
   vibration: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
-  master: 0.7, sfx: 0.8, music: 0.5, quality: 'high', screenShake: 1, damageNumbers: true,
+  language: 'en', master: 0.7, sfx: 0.8, music: 0.5, quality: 'high', screenShake: 1, damageNumbers: true,
   autoFire: false, autoAim: false, showFps: false, cameraZoom: 1, vibration: true,
 };
-/** Phones start on medium quality, and shoot by themselves so one thumb is enough to play. */
-const defaults = (): Settings =>
-  matchMedia('(pointer: coarse)').matches ? { ...DEFAULT_SETTINGS, quality: 'medium', autoFire: true } : { ...DEFAULT_SETTINGS };
+/** The language of the browser. Phones start on medium quality, and shoot by themselves so one thumb is enough to play. */
+const defaults = (): Settings => ({
+  ...DEFAULT_SETTINGS, language: pickLanguage(navigator.languages), ...(matchMedia('(pointer: coarse)').matches ? { quality: 'medium', autoFire: true } : {}),
+});
 const KEY = 'rouge-sphere:settings';
 const RANGE: Partial<Record<keyof Settings, [number, number]>> = {
   master: [0, 1], sfx: [0, 1], music: [0, 1], screenShake: [0, 1.5], cameraZoom: [0.7, 1.4],
@@ -34,6 +37,7 @@ export function cleanSettings(saved: unknown, base: Settings): Settings {
   for (const key of Object.keys(base) as (keyof Settings)[]) {
     const v = (saved as Record<string, unknown>)[key], range = RANGE[key];
     if (typeof v !== typeof base[key]) continue;
+    if (key === 'language' && !isLang(v)) continue;
     if (key === 'quality' && !['low', 'medium', 'high'].includes(v as string)) continue;
     if (range && !((v as number) >= range[0] && (v as number) <= range[1])) continue;
     Object.assign(out, { [key]: v });
@@ -47,13 +51,16 @@ export class SettingsStore {
     let saved: unknown;
     try { saved = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* broken save: use defaults */ }
     this.values = cleanSettings(saved, defaults());
+    setLanguage(this.values.language);
   }
   set<K extends keyof Settings>(key: K, value: Settings[K]) {
     this.values[key] = value;
     this.save();
   }
-  reset() { Object.assign(this.values, defaults()); this.save(); }
+  /** The language stays: nobody wants to read the next screen in another one. */
+  reset() { Object.assign(this.values, defaults(), { language: this.values.language }); this.save(); }
   private save() {
+    setLanguage(this.values.language);
     try { localStorage.setItem(KEY, JSON.stringify(this.values)); } catch { /* private mode */ }
     this.events.emit('settings', {});
   }

@@ -30,7 +30,8 @@ export function autoTarget(ctx: Ctx): Enemy | null {
     const d = surfaceDistance(e.pos, from, R);
     if (d < bestDist && !blocked(ctx, from, e.pos)) { best = e; bestDist = d; }
   }
-  return best ?? nearest;
+  // between walls nearly everybody is behind cover: do not waste shots on stone
+  return best ?? (ctx.world.ways ? null : nearest);
 }
 
 /** Fills input.aimPoint from the device in use. */

@@ -5,8 +5,8 @@ import { COOP } from '../core/coop';
 const FEET = 0.95;
 
 /**
- * Ring on the ground in the colour of the player. Co-op only.
- * Under a downed player it grows to the distance from which a teammate can help, and fills up while they do.
+ * Ring on the ground. In co-op under every player in their colour: when they are down it grows to the distance from which a teammate
+ * can help, and fills up while they do. The places of the map goals use the same ring with their own size.
  */
 export class Marker {
   readonly mesh: Mesh<RingGeometry, ShaderMaterial>;
@@ -48,10 +48,10 @@ export class Marker {
     if (color) (this.mesh.material.uniforms.uColor!.value as Color).set(color);
     this.size = FEET;
   }
-  render(dt: number, radius: number, down: boolean, help: number) {
+  render(dt: number, radius: number, down: boolean, help: number, wide: number = COOP.helpRange) {
     if (!this.mesh.visible) return;
     const u = this.mesh.material.uniforms;
-    this.size += ((down ? COOP.helpRange : FEET) - this.size) * (1 - Math.exp(-8 * dt));
+    this.size += ((down ? wide : FEET) - this.size) * (1 - Math.exp(-8 * dt));
     u.uSize!.value = this.size;
     u.uRadius!.value = radius;
     u.uDown!.value = down ? 1 : 0;

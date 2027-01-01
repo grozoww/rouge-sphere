@@ -6,11 +6,13 @@ A roguelike shooter in the browser. You are a small alien in a space suit, alone
 
 ![Fight against the Magma Colossus](docs/screenshots/magma.jpg)
 
-- 3 planets, 10 enemy types, 3 bosses
+- 4 planets, 13 enemy types, 4 bosses
+- Goals on the map: light beacons, carry energy cells, solve two small puzzles, run to your ship after the boss. Altars with offers on the way
 - 8 weapons, 29 upgrades, and gear that drops from elites, bosses and chests
 - A holiday planet that is open from December to the end of February
 - Split screen co-op for 2 to 4 players
 - Mouse and keyboard, Xbox style gamepads, and touch
+- English, Ukrainian, Russian, German, Spanish and French
 
 | | |
 |---|---|
@@ -61,7 +63,9 @@ To see it at another time of the year, add `?planet=yulheim` to the address.
 
 ## Development
 
-Built with TypeScript, [three.js](https://threejs.org) and Vite. The models are made by Python scripts in Blender, see [tools/blender](tools/blender) and [docs/ART.md](docs/ART.md). The rules of the code are in [docs/CONTRACT.md](docs/CONTRACT.md).
+Built with TypeScript, [three.js](https://threejs.org) and Vite. The models are made by Python scripts in Blender, see [tools/blender](tools/blender).
+
+All docs start at [docs/README.md](docs/README.md): [how the game works](docs/game/overview.md), [how the code works](docs/tech/architecture.md) and [what comes next](docs/plans/roadmap.md).
 
 ```bash
 npm test

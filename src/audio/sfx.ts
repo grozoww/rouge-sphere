@@ -105,6 +105,9 @@ export const SFX: Record<SfxId, SfxDef> = {
   pickup: { length: 0.22, level: 0.24, gap: 0.045, jitter: 0.04, play(s) {
     seq([84, 91], 0.045, (hz, at) => s.tone('sine', hz, hz, 0.13, 0.7, { at, fm: [2, 0.4] }));
   } },
+  chime: { length: 1.2, level: 0.42, gap: 0.05, jitter: 0, vital: true, play(s) {
+    s.tone('sine', 523, 522, 1, 0.8, { fm: [3.5, 1.1] }); s.tone('sine', 1046, 1044, 0.6, 0.3, { fm: [2, 0.5] }); s.noise('bandpass', 2400, 1600, 0.04, 0.3, { q: 2 });
+  } },
   chest: { length: 1.4, level: 0.55, gap: 0.3, jitter: 0, vital: true, play(s) {
     s.noise('bandpass', 500, 1500, 0.16, 0.6, { q: 3 }); s.tone('sine', 140, 70, 0.15, 0.8);
     seq([72, 76, 79, 84, 88], 0.075, (hz, at) => { s.tone('triangle', hz, hz, 0.7, 0.5, { at: at + 0.1 }); s.tone('sine', hz * 2, hz * 2, 0.5, 0.2, { at: at + 0.1, fm: [2, 0.5] }); });

@@ -7,6 +7,7 @@ const SCRAP: Record<EnemyId, number> = {
   grub: 1, spitter: 2, hopper: 2, brute: 6, dasher: 3, bomber: 2, shielder: 4, burrower: 3, broodmother: 7, floater: 3,
   boss_hive: 60, boss_magma: 80, boss_frost: 100,
   goblin: 1, snowman: 2, present: 2, yulecat: 3, wraith: 3, krampus: 5, icegolem: 6, boss_humbug: 80,
+  mask: 3, sentinel: 5, totem: 4, boss_titan: 70,
 };
 const ELITE_SCRAP = 4, PIECE = 4, MAX_PIECES = 14, LOW_HP = 0.35;
 /** For chests, the pickup amount is the worst rarity inside, as an index in RARITIES. */
@@ -43,6 +44,7 @@ export function createDrops(ctx: Ctx): DropSystem {
   };
 
   ctx.events.on('enemy:killed', ({ enemy }) => {
+    if (enemy.poor) return;
     d.drop('scrap', enemy.pos, SCRAP[enemy.type] * (enemy.elite ? ELITE_SCRAP : 1));
     if (enemy.boss) { d.drop('chest', enemy.pos, BOSS_CHEST); d.drop('health', enemy.pos); d.drop('health', enemy.pos); }
     else if (enemy.elite) d.drop('chest', enemy.pos, ELITE_CHEST);

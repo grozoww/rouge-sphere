@@ -1,7 +1,8 @@
 /** On-screen controls for phones. The sticks are only drawn here, core/input.ts reads the fingers. */
 import { STICK_RADIUS, type TouchStick } from '../core/input';
 import type { Ctx } from '../core/types';
-import { classSink, fillSink, h, svg } from './dom';
+import { t } from '../i18n';
+import { classSink, fillSink, h, named, svg } from './dom';
 import { icon, type IconId } from './icons';
 
 /** Acts on touch-down, also while other fingers are on the sticks: a second finger never makes a click. */
@@ -34,21 +35,21 @@ function stickView(stick: TouchStick, side: 'left' | 'right', glyph: IconId) {
 
 export function createTouchControls(ctx: Ctx) {
   const { input } = ctx;
-  const press = (act: string, label: string, cls: string, glyph: IconId, fn: () => void, ...kids: Node[]) => {
+  const press = (act: string, label: () => string, cls: string, glyph: IconId, fn: () => void, ...kids: Node[]) => {
     const b = h('button', `touch-btn cut ${cls}`, ...kids, icon(glyph));
     b.type = 'button';
     b.dataset.act = act;
     b.tabIndex = -1;
-    b.setAttribute('aria-label', label);
+    named(b, label);
     onTouchDown(b, fn);
     return b;
   };
   const cool = h('i', 'dash-fill'), setCool = fillSink(cool, 'Y');
-  const dash = press('touch-dash', 'Dash', 'touch-dash', 'dash', () => input.press('Space'), cool), setReady = classSink(dash, 'ready');
+  const dash = press('touch-dash', () => t.ui.dash, 'touch-dash', 'dash', () => input.press('Space'), cool), setReady = classSink(dash, 'ready');
   const left = stickView(input.touchMove, 'left', 'move'), right = stickView(input.touchAim, 'right', 'crit');
   const el = h('div', 'touch-controls', left.el, right.el, dash, h('div', 'touch-top',
-    press('touch-inventory', 'Inventory', '', 'suit', () => { ctx.audio.play('ui_click'); ctx.game.openInventory(); }),
-    press('touch-pause', 'Pause', '', 'pause', () => { ctx.audio.play('ui_click'); ctx.game.pause(); })));
+    press('touch-inventory', () => t.ui.inventory, '', 'suit', () => { ctx.audio.play('ui_click'); ctx.game.openInventory(); }),
+    press('touch-pause', () => t.ui.pause, '', 'pause', () => { ctx.audio.play('ui_click'); ctx.game.pause(); })));
   return { el, sync() {
     left.sync();
     right.sync();

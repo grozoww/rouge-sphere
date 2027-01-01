@@ -1,8 +1,7 @@
 import { Color, ConeGeometry, DoubleSide, Float32BufferAttribute, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, Quaternion, RingGeometry, TorusGeometry, Group, Vector3 } from 'three';
 import { anyTangent, directionTo, orient, pointAt, rotateTangent, surfaceDistance } from '../core/sphere';
-import type { Ctx, Enemy } from '../core/types';
+import type { Ctx, Enemy, GearEffectId, UpgradeId } from '../core/types';
 import { STATUS } from '../enemies/data';
-import type { EffectId } from './gearDefs';
 import { blast, raise, strikeAlong } from './hits';
 import { Batch, tint } from './projectileView';
 import { combat, type ShotSpec } from './state';
@@ -44,7 +43,7 @@ export class Effects {
   private a = new Vector3(); private b = new Vector3(); private d = new Vector3(); private q = new Quaternion(); private m = new Matrix4(); private c = new Color();
   private droneShot: ShotSpec = { team: 'player', pos: new Vector3(), dir: new Vector3(), muzzle: new Vector3(), speed: 34, damage: 0, range: UP.drone.range + 3, scale: 0.6, color: DRONE_COLOR, look: 'bolt' };
 
-  constructor(private ctx: Ctx, private stacks: (id: string) => number, private worn: (id: EffectId) => boolean) {
+  constructor(private ctx: Ctx, private stacks: (id: UpgradeId) => number, private worn: (id: GearEffectId) => boolean) {
     const C = combat(ctx), e = ctx.events;
     this.droneShot.owner = ctx;
     this.emberBatch = new Batch(ctx, tint(new ConeGeometry(0.7, 2, 5).translate(0, 1, 0), 1), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }), EMBERS * 3);
