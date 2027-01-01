@@ -66,6 +66,14 @@ export const TRACKS: Record<TrackId, TrackDef> = {
     lead: { voice: 'bell', octave: 2, level: 0.06, density: 0.2 },
     drums: { kick: 'x.......x.o.....', snare: '....o.......x...', wood: '..o...o...o..o..', hat: 'o.o.o.o.o.o.o.o.' }, fill: 'wood',
   },
+  arkholm: {
+    bpm: 104, root: 38, scale: [0, 2, 3, 5, 7, 8, 11], chords: [0, 0, 5, 4, 0, 3, 5, 4], level: 0.6, reverb: 0.48, swing: 0, calmBeat: 0.4,
+    pad: { wave: 'sawtooth', octave: 1, cutoff: 820, level: 0.3 },
+    bass: { wave: 'triangle', octave: 0, cutoff: 520, bite: 3, level: 0.4, hold: 2, pattern: 'x...x.x.x...5.x.' },
+    arp: { voice: 'pluck', octave: 2, level: 0.09, chance: 0.92, pattern: 'x.xxx.x.x.xxx.x.' },
+    lead: { voice: 'reed', octave: 2, level: 0.035, density: 0.22 },
+    drums: { kick: 'x.......x.......', snare: '....x.oo....x.o.', tom: 'x..o....x..o..oo', metal: '........o.......' }, fill: 'snare',
+  },
   yulheim: {
     bpm: 116, root: 43, scale: [0, 2, 4, 5, 7, 9, 11], chords: [0, 5, 3, 4, 0, 2, 1, 4], level: 0.6, reverb: 0.42, swing: 0.2, calmBeat: 0.5,
     pad: { wave: 'triangle', octave: 1, cutoff: 1250, level: 0.3, seventh: true },

@@ -186,6 +186,7 @@ export function createVfx(ctx: Ctx): VfxSystem {
   });
   e.on('sign:flash', ({ pos }) => decals.add(Decal.Ring, pos, 2.6, 0.5, parse(GOAL_COLOR.signs)));
   e.on('plate:down', ({ pos }) => decals.add(Decal.Ring, pos, 2.6, 0.4, parse(GOAL_COLOR.plates)));
+  e.on('mirror:turned', ({ pos }) => decals.add(Decal.Ring, pos, 2.6, 0.4, parse(GOAL_COLOR.light)));
   e.on('goal:done', ({ goal, pos }) => celebrate(pos, GOAL_COLOR[goal], 16));
   e.on('altar:used', ({ altar, pos }) => celebrate(pos, OFFERS[altar].color, 7));
   e.on('pickup', ({ kind, seat, shared }) => {

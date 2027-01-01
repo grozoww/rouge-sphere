@@ -119,6 +119,7 @@ export function createAudio(ctx: Ctx): AudioSystem {
   e.on('player:revived', () => at('wave_clear', undefined, 0.5, 1.3));
   e.on('player:dash', () => at('dash'));
   e.on('goal:start', ({ goal }) => { if (goal === 'ship') at('sleigh', undefined, 1, 0.6); });
+  e.on('mirror:turned', () => at('ui_click', undefined, 1.2, 0.7));
   e.on('goal:step', ({ goal, lost }) => { if (lost) at('explosion', undefined, 0.5, 1.5); else if (goal !== 'signs') at('wave_clear', undefined, 0.7, 1.35); });
   e.on('sign:flash', ({ note }) => at('chime', undefined, 1, SIGN_NOTES[note]));
   e.on('plate:down', () => at('ui_click', undefined, 1.4, 0.5));

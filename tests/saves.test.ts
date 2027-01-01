@@ -15,7 +15,8 @@ describe('saved planets', () => {
   test('a planet that joined the journey later is open for whoever was already past it', () => {
     expect(unlocked('["mossara"]')).toEqual(['mossara']);
     expect(unlocked('["mossara","cindral"]')).toEqual(['mossara', 'ruinara', 'cindral']);
-    expect(unlocked('["mossara","cindral","glacius"]')).toEqual(PLANET_ORDER);
+    expect(unlocked('["mossara","cindral","glacius"]')).toEqual(['mossara', 'ruinara', 'cindral', 'glacius']);
+    expect(unlocked('["arkholm"]')).toEqual(PLANET_ORDER);
   });
   test('broken or unknown saves do no harm', () => {
     expect(unlocked('{')).toEqual(['mossara']);

@@ -12,15 +12,16 @@ import type { CameraRig } from './camera';
 import type { Rng } from './rng';
 
 // ---------------------------------------------------------------- ids (their names and texts live in src/i18n)
-export const PLANET_IDS = ['mossara', 'ruinara', 'cindral', 'glacius', 'yulheim'] as const;
+export const PLANET_IDS = ['mossara', 'ruinara', 'cindral', 'glacius', 'arkholm', 'yulheim'] as const;
 export type PlanetId = (typeof PLANET_IDS)[number];
 
 export const ENEMY_IDS = [
   'grub', 'spitter', 'hopper', 'brute', 'dasher', 'bomber', 'shielder', 'burrower', 'broodmother', 'floater',
   'goblin', 'snowman', 'present', 'yulecat', 'wraith', 'krampus', 'icegolem',
   'mask', 'sentinel', 'totem',
+  'rat', 'archer', 'gargoyle', 'knight',
 ] as const;
-export const BOSS_IDS = ['boss_hive', 'boss_magma', 'boss_frost', 'boss_humbug', 'boss_titan'] as const;
+export const BOSS_IDS = ['boss_hive', 'boss_magma', 'boss_frost', 'boss_humbug', 'boss_titan', 'boss_king'] as const;
 export type BossId = (typeof BOSS_IDS)[number];
 export type EnemyId = (typeof ENEMY_IDS)[number] | BossId;
 
@@ -340,11 +341,12 @@ export interface DropSystem extends System {
 /**
  * beacons: stand next to each of them. cells: carry them to the dock. ship: run there after the boss.
  * signs: step on the stones in the order they flash. plates: press all of them at once, with stones or with somebody's weight.
+ * light: turn the mirrors until the light runs over all of them to the gate.
  */
-export type GoalKind = 'beacons' | 'cells' | 'signs' | 'plates' | 'ship';
+export type GoalKind = 'beacons' | 'cells' | 'signs' | 'plates' | 'light' | 'ship';
 /** blood: health for a chest. duel: elites. greed: more enemies, more cards. trade: scrap for a chest. */
 export type AltarKind = 'blood' | 'duel' | 'greed' | 'trade';
-export type MarkIcon = 'beacon' | 'cell' | 'dock' | 'sign' | 'plate' | 'stone' | 'ship' | 'altar';
+export type MarkIcon = 'beacon' | 'cell' | 'dock' | 'sign' | 'plate' | 'stone' | 'mirror' | 'ship' | 'altar';
 /** Something on the map that is worth an arrow. `hot`: it flashes at this moment. */
 export interface MapMark { pos: THREE.Vector3; icon: MarkIcon; hot?: boolean }
 export interface Altar {
@@ -357,7 +359,7 @@ export interface Altar {
 export interface ObjectiveSystem extends System {
   /** null = a plain wave. */
   readonly goal: GoalKind | null;
-  /** Beacons lit, cells delivered, signs found, plates down. Ship: chests still on board. */
+  /** Beacons lit, cells delivered, signs found, plates down, mirrors lit. Ship: chests still on board. */
   readonly done: number;
   readonly total: number;
   /** 0..1 over the whole goal. */

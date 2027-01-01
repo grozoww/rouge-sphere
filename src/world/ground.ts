@@ -99,6 +99,31 @@ const SURF: Record<PlanetId, string> = {
       height = snow * (.07 + drift * .10 + fine * .02 + ripple * .02) - line * (1. - snow) * .02 + (1. - snow) * (sheet.y - .5) * .015;
       rough = mix(.40 + .2 * fine, .96, snow);
     }`,
+  arkholm: /* glsl */`
+    void surf(vec3 p, out vec3 col, out float height, out float glow, out float rough) {
+      vec3 q = p + .5 * (vec3(vnoise(p * .5), vnoise(p * .5 + 9.), vnoise(p * .5 + 21.)) - .5);
+      float fine = fbm(p * 2.3), big = fbm(q * .13 + 31.);
+      // cobbles of the yards, with a few big slabs between them
+      vec3 cob = voronoi(q * 1.25 + 3.), slab = voronoi(q * .42 + 17.);
+      float wide = step(.62, slab.y) * smoothstep(.04, .10, slab.x);
+      float joint = mix(smoothstep(.03, .13, cob.x), 1., wide), tone = mix(cob.y, slab.y * .9, wide);
+      vec3 stone = mix(vec3(.060, .064, .098), vec3(.150, .158, .215), tone) * (.74 + .5 * fine);
+      stone = mix(stone, stone * vec3(1.25, .92, 1.05), smoothstep(.5, .7, fbm(q * .3 + 50.)));
+      // gardens where the paving has gone
+      vec3 tuftlet = voronoi(p * 2.4 + 5.);
+      vec3 grass = mix(vec3(.018, .044, .040), vec3(.046, .086, .058), smoothstep(.35, .7, fbm(q * .45 + 5.)));
+      grass *= (.75 + .5 * smoothstep(0., .4, tuftlet.x)) * (.8 + .4 * fine);
+      float paved = smoothstep(.43, .47, big + (cob.y - .5) * .10), face = paved * joint;
+      col = mix(grass, stone, face) * (1. - .45 * paved * (1. - joint));
+      // the curse runs through the joints of a few places
+      float cursed = smoothstep(.60, .70, fbm(q * .24 + 70.));
+      glow = cursed * paved * (1. - smoothstep(.015, .07, mix(cob.x, slab.x, wide))) * .8;
+      // a ring is cut into some of the slabs
+      float ring = wide * step(.84, slab.y) * paved * (smoothstep(.04, .015, abs(slab.z - .28)) + smoothstep(.03, .01, abs(slab.z - .18)));
+      col *= 1. - .5 * clamp(ring, 0., 1.);
+      height = face * (.07 + .025 * tone) + (1. - paved) * (.03 + .03 * smoothstep(0., .4, tuftlet.x)) + fine * .025 - ring * .03;
+      rough = mix(1., .66, face);
+    }`,
   yulheim: /* glsl */`
     // two rails of a sleigh along a great circle that wanders a little
     float track(vec3 p, vec3 n, float seed) {
@@ -163,6 +188,13 @@ const POOL_LOOK: Record<PlanetId, string> = {
     float plate = smoothstep(.06, .30, cr);
     col = mix(uPoolMid * (1.05 + .35 * pulse), uPoolDeep, plate * (.62 + .3 * deepn)) + uPoolHot * mist * mist * .30;
     col += uPoolHot * (1. - smoothstep(.0, .07, cr)) * (.35 + .65 * pulse);`,
+  arkholm: /* glsl */`
+    // the cursed moat: dark water, slow swirls and wisps of light on it
+    float r = length(mid); vec2 fl = uv * .7 + vec2(vnoise(vec3(uv * .6, uTime * .14)), vnoise(vec3(uv * .6 + 8., uTime * .14))) * 1.5;
+    float wave = vnoise(vec3(fl * 1.5, uTime * .2)) * .65 + vnoise(vec3(fl * 3.6, uTime * .34)) * .35;
+    float wisp = smoothstep(.05, .0, abs(wave - .5)) * (.6 + .4 * sin(uTime * 1.4 + r * 2.));
+    col = mix(uPoolDeep, uPoolMid, smoothstep(.38, .72, wave) * .8);
+    col += uPoolHot * (wisp * .55 + smoothstep(.72, .84, wave) * .35);`,
   yulheim: /* glsl */`
     // hot cocoa: cream swirls, bubbles and marshmallows that drift around
     float a0 = length(mid) * .9 - uTime * .25; vec2 turn = mat2(cos(a0), -sin(a0), sin(a0), cos(a0)) * mid + pool.x * 13.7;

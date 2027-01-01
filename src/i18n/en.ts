@@ -13,6 +13,7 @@ const enemy: Record<EnemyId, string> = {
   goblin: 'Yule Goblin', snowman: 'Snowman', present: 'Ticking Present', yulecat: 'Yule Cat', wraith: 'Frost Wraith', krampus: 'Krampus', icegolem: 'Ice Golem',
   boss_humbug: 'Baron Humbug',
   mask: 'Temple Mask', sentinel: 'Stone Sentinel', totem: 'Totem', boss_titan: 'Temple Titan',
+  rat: 'Crypt Rat', archer: 'Dead Archer', gargoyle: 'Gargoyle', knight: 'Black Knight', boss_king: 'Cursed King',
 };
 /** For the start of a sentence. The Baron is a person, the others are creatures. */
 const theBoss = (id: BossId) => (id === 'boss_humbug' ? '' : 'The ') + enemy[id];
@@ -22,6 +23,7 @@ const planets: PlanetTexts = {
   ruinara: { name: 'Ruinara', tagline: 'The Swallowed Temple', about: 'The jungle took this city back. Some of the statues are only asleep.' },
   cindral: { name: 'Cindral', tagline: 'The Cracked Furnace', about: 'Black basalt over a molten core. Watch where you step.' },
   glacius: { name: 'Glacius', tagline: 'The Silent Shard', about: 'Crystal and dead light. The ice is thin, and something swims below.' },
+  arkholm: { name: 'Arkholm', tagline: 'The Last Castle', about: 'The king stole the light and shut the gates. His guards never sleep, because they are dead.' },
   yulheim: { name: 'Yulheim', tagline: 'The Longest Night', about: 'Somebody stole the presents. Santa sends his best elves to get them back. Mind the hot cocoa.' },
 };
 const weapons: WeaponTexts = {
@@ -190,6 +192,7 @@ export const en = {
   goals: {
     beacons: (count: number) => `Light ${count} beacons`, cells: (count: number) => `Carry ${count} cells to the dock`,
     signs: 'Step on the signs in the order they flash', plates: (count: number) => `Press all ${count} plates at once`, carryStone: 'Bring it to a plate', wrong: 'Wrong sign', watch: 'Watch the order again',
+    light: (count: number) => `Lead the light over all ${count} mirrors to the gate`, turnMirror: 'Stand here to turn the mirror', shut: 'The gate stays shut', darkMirror: 'The light must touch every mirror',
     shipHere: 'Your ship is here', shipRun: 'Run to it before the chests are gone', carry: 'Bring it to the dock', throwIt: 'throw it', stand: 'Stand in the circle', poor: 'Not enough',
     altar: { blood: 'Blood altar', duel: 'Duel altar', greed: 'Greed altar', trade: 'Trade altar' },
     offer: {

@@ -24,7 +24,8 @@ describe('season', () => {
     expect(PLANET_ORDER).not.toContain('yulheim');
     expect(planetAfter('mossara')).toBe('ruinara');
     expect(planetAfter('ruinara')).toBe('cindral');
-    expect(planetAfter('glacius')).toBeUndefined();
+    expect(planetAfter('glacius')).toBe('arkholm');
+    expect(planetAfter('arkholm')).toBeUndefined();
     expect(planetAfter('yulheim')).toBeUndefined();
   });
 });

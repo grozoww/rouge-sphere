@@ -4,7 +4,7 @@ import { directionTo, surfaceDistance } from '../core/sphere';
 import { gearName } from '../combat';
 import type { GoalKind, Ctx, Enemy, GearItem, MapMark, Seat, WeaponInstance } from '../core/types';
 import { lang, num, t } from '../i18n';
-import { GOAL_COLOR, OFFERS } from '../objectives/data';
+import { GOAL_COLOR, LIGHT, OFFERS } from '../objectives/data';
 import { classSink, fillSink, h, svg, textSink } from './dom';
 import { formatBig } from './format';
 import { hint } from './hints';
@@ -14,8 +14,8 @@ import { noPad, Pane, playerTag } from './pane';
 import { behindPlanet, edgePoint } from './project';
 import { createTouchControls, onTouchDown } from './touch';
 
-const GOAL_ICON: Record<GoalKind, IconId> = { beacons: 'beacon', cells: 'cell', signs: 'sign', plates: 'plate', ship: 'chest' };
-const FEW = 5, MARKS = 8, PLACES = 4, /** Metres from which an altar says what it wants. */ OFFER_RANGE = 9, LOW_HP = 0.3, TOAST_LIFE = 3.6, MAX_TOASTS = 3;
+const GOAL_ICON: Record<GoalKind, IconId> = { beacons: 'beacon', cells: 'cell', signs: 'sign', plates: 'plate', light: 'mirror', ship: 'chest' };
+const FEW = 5, MARKS = 8, PLACES = 5, /** Metres from which an altar says what it wants. */ OFFER_RANGE = 9, LOW_HP = 0.3, TOAST_LIFE = 3.6, MAX_TOASTS = 3;
 
 const EDGE = { x: 48, top: 48, bottom: 56 }, EDGE_PLATES = { x: 48, top: 150, bottom: 170 }, EDGE_COMPACT = { x: 40, top: 112, bottom: 108 }, EDGE_TALL = { x: 40, top: 160, bottom: 108 }, EDGE_PANE = { x: 40, top: 70, bottom: 96 },
   /** Goal arrows in a shared picture stay further in than the ones to teammates. */ EDGE_PANE_GOAL = { x: 88, top: 118, bottom: 138 };
@@ -107,7 +107,7 @@ function createPart(seat: Seat, touchable: boolean) {
   // what the altar next to the player wants, or what to do with the thing in their hands
   const askName = h('strong', ''), askText = h('span', ''), askNote = h('span', 'ask-note'), askSign = h('span', 'ask-sign'), throwHint = h('span', 'ask-throw', hint('Space'), h('span', 'for-touch', icon('dash')), h('span', '', () => t.goals.throwIt));
   const ask = h('div', 'plate cut ask', askSign, h('div', '', askName, askText, askNote), throwHint);
-  const setAskName = textSink(askName), setAskText = textSink(askText), setAskNote = textSink(askNote), showAsk = classSink(ask, 'on'), setAskPoor = classSink(ask, 'poor'), setAskCarry = classSink(ask, 'carry');
+  const setAskName = textSink(askName), setAskText = textSink(askText), setAskNote = textSink(askNote), showAsk = classSink(ask, 'on'), setAskPoor = classSink(ask, 'poor'), setAskCarry = classSink(ask, 'carry'), setAskTurn = classSink(ask, 'turn');
   let askIcon = '', askTint = '';
   const cross = h('div', 'cross', svg('<svg viewBox="0 0 40 40" aria-hidden="true"><g class="ticks" fill="none" stroke="currentColor" stroke-width="3"><path d="M14 6H9L6 9v5M26 6h5l3 3v5M14 34H9l-3-3v-5M26 34h5l3-3v-5"/></g><path d="M20 17.500l2.500 2.500-2.500 2.500-2.500-2.500z" fill="currentColor"/></svg>'));
   const showCross = classSink(cross, 'on'), setCrossHit = classSink(cross, 'hit');
@@ -181,12 +181,15 @@ function createPart(seat: Seat, touchable: boolean) {
   function offers() {
     const { altar } = ctx.objectives, { player } = ctx, { carrying } = player;
     const close = !!altar && !carrying && player.alive && surfaceDistance(player.pos, altar.pos, ctx.world.radius) < OFFER_RANGE;
-    showAsk(close || carrying);
+    const turning = ctx.objectives.goal === 'light' && player.alive && spots.some((s) => s.icon === 'mirror' && surfaceDistance(s.pos, player.pos, ctx.world.radius) < LIGHT.radius);
+    showAsk(close || carrying || turning);
     setAskCarry(carrying);
-    if (!close && !carrying) return;
-    const stone = ctx.objectives.goal === 'plates', id = !carrying ? 'altar' : stone ? 'stone' : 'cell', tint = colorOf(id);
+    setAskTurn(turning);
+    if (!close && !carrying && !turning) return;
+    const stone = ctx.objectives.goal === 'plates', id = turning ? 'mirror' : !carrying ? 'altar' : stone ? 'stone' : 'cell', tint = colorOf(id);
     if (id !== askIcon) askSign.replaceChildren(icon((askIcon = id)));
     if (tint !== askTint) ask.style.setProperty('--place', (askTint = tint));
+    if (turning) return setAskName(t.goals.turnMirror);
     if (carrying) return setAskName(stone ? t.goals.carryStone : t.goals.carry);
     const poor = !altar!.canPay(seat);
     setAskPoor(poor);
@@ -370,7 +373,7 @@ function createShared(ctx: Ctx) {
   ev.on('wave:start', (e) => (e.boss
     ? showBanner(t.enemy[ctx.world.planet.boss], t.hud.finalWave, 'boss-wave', 2.6)
     : showBanner(t.hud.waveStart(e.wave), e.wave === 1 ? t.planets[ctx.world.planet.id].name : goalTask() ?? t.hud.ofTotal(e.total), '', ctx.objectives.goal ? 2.6 : 1.7)));
-  ev.on('goal:step', ({ goal, lost }) => { if (goal === 'signs' && lost) showBanner(t.goals.wrong, t.goals.watch, '', 1.4); });
+  ev.on('goal:step', ({ goal, lost }) => { if (!lost) return; if (goal === 'signs') showBanner(t.goals.wrong, t.goals.watch, '', 1.4); else if (goal === 'light') showBanner(t.goals.shut, t.goals.darkMirror, '', 1.8); });
   ev.on('goal:start', ({ goal }) => { if (goal === 'ship') showBanner(t.goals.shipHere, t.goals.shipRun, 'clear', 2.8); });
   ev.on('santa', ({ first }) => { if (first) showBanner(t.hud.santa, t.hud.santaHint, 'clear', 2.4); });
   ev.on('wave:cleared', () => showBanner(t.hud.waveCleared, '', 'clear', 1.6));

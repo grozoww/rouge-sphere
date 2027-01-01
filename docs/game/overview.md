@@ -8,7 +8,7 @@ You are a small alien in a space suit on a very small, round planet. Bigger alie
 2. **Wave.** Kill everything, or reach the [goal](objectives.md): light beacons, carry cells or solve a puzzle. Enemies drop scrap, sometimes health, and elites drop a chest.
 3. **Reward.** After each wave you heal 12% of your health and pick 1 of 3 cards. For scrap you can draw new cards. Altars on the map offer more for a price.
 4. **Boss.** The last wave is the boss. It drops a chest with an epic or legendary item. Then you run to your ship, which has up to 3 more chests.
-5. **Next planet.** You are healed completely and go on with the same build. After Glacius the run is won.
+5. **Next planet.** You are healed completely and go on with the same build. After Arkholm the run is won.
 
 Death ends the run. Only the open planets are saved.
 

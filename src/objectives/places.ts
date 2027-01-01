@@ -30,13 +30,13 @@ export function findPlace(ctx: Ctx, center: Vector3, min: number, max: number, c
   }
   return out;
 }
-/** The nearest of the rooms that are kept free for goals, and not one of `taken`. Null on open planets. */
-function roomAt(ctx: Ctx, pos: Vector3, taken: readonly Vector3[], min = 0): Vector3 | null {
+/** The nearest of the rooms that are kept free for goals: not one of `taken`, and at least `min` metres from `home`. Null on open planets. */
+function roomAt(ctx: Ctx, pos: Vector3, taken: readonly Vector3[], home = pos, min = 0): Vector3 | null {
   const R = ctx.world.radius;
   let best: Vector3 | null = null, near = Infinity;
   for (const room of ctx.world.rooms) {
     const d = surfaceDistance(room, pos, R);
-    if (d >= near || d < min || taken.some((t) => surfaceDistance(t, room, R) < 1)) continue;
+    if (d >= near || surfaceDistance(room, home, R) < min || taken.some((t) => surfaceDistance(t, room, R) < 1)) continue;
     near = d; best = room;
   }
   return best;
@@ -44,7 +44,7 @@ function roomAt(ctx: Ctx, pos: Vector3, taken: readonly Vector3[], min = 0): Vec
 /** One place for something big: in the middle of a room, or anywhere on an open planet. */
 export function findSpot(ctx: Ctx, center: Vector3, min: number, max: number, clear: number): Vector3 {
   const open = findPlace(ctx, center, min, max, clear);
-  return roomAt(ctx, open, [], min / 2)?.clone() ?? open;
+  return roomAt(ctx, open, [], center, min / 2)?.clone() ?? open;
 }
 /** Places far apart: everyone in its own room, or around a middle on an open planet. */
 export function findFar(ctx: Ctx, center: Vector3, count: number, distance: number, clear: number): Vector3[] {

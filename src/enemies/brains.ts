@@ -61,7 +61,9 @@ const spitter: Brain = (a, dt, sim) => {
   if (a.cd <= 0 && a.dist < t.far + 1.5) sim.go(a, 'spit');
 };
 
-interface Leap { max: number; crouch: number; air: number; peak: number; splash: number; recover: number; cooldown: number }
+/** A ring that runs on along the ground from a blow. */
+interface Ring { damage: number; speed: number; max: number; slow: number }
+interface Leap { max: number; crouch: number; air: number; peak: number; splash: number; recover: number; cooldown: number; ring?: Ring }
 /** Crouches, jumps to a marked spot, lands on it. `approach` runs between the jumps and calls for the next one. */
 const leaper = (t: Leap, approach: Brain): Brain => (a, dt, sim) => {
   if (a.state === 'crouch') {
@@ -86,6 +88,7 @@ const leaper = (t: Leap, approach: Brain): Brain => (a, dt, sim) => {
     a.height = 0; a.targetable = true; a.strike = 0; a.vel.set(0, 0, 0);
     sim.hitCircle(a.pos, t.splash * a.size, a.def.damage * a.power);
     sim.ctx.vfx.ring(a.pos, t.splash * a.size * 1.2, a.def.color, 0.3);
+    if (t.ring) { sim.shockwave(a, t.ring.damage, t.ring.speed, t.ring.max, t.ring.slow); sim.ctx.audio.play('explosion', { pos: a.pos, volume: 0.5, pitch: 0.8 }); }
     a.cd = t.cooldown;
     sim.go(a, 'land');
   } else if (a.state === 'land') {
@@ -104,7 +107,7 @@ const hopper = leaper(TUNE.hopper, (a, dt, sim) => {
   else if (a.dist <= t.min) { a.cd = Math.min(a.cd, 0.3); if (a.cd <= 0) { a.height = 0; sim.go(a, 'crouch'); } }
 });
 
-interface Smash { range: number; windup: number; reach: number; splash: number; recover: number; cooldown: number; /** A ring that runs on from the slam. */ ring?: { damage: number; speed: number; max: number; slow: number } }
+interface Smash { range: number; windup: number; reach: number; splash: number; recover: number; cooldown: number; ring?: Ring }
 const smasher = (t: Smash, debris: string): Brain => (a, dt, sim) => {
   if (a.state === 'wind') {
     sim.stop(a, dt);
@@ -348,13 +351,14 @@ const snowman: Brain = (a, dt, sim) => {
   sim.go(a, 'chase');
 };
 
-/** Circles its prey just out of reach, then pounces. */
-const yulecat = leaper(TUNE.yulecat, (a, dt, sim) => {
-  const t = TUNE.yulecat, off = sim.hunt ? 1 : Math.max(-1, Math.min(1, (a.dist - t.orbit) / 3));
+/** Circles its prey just out of reach, then gets ready to jump. */
+const circling = (t: { orbit: number; max: number }): Brain => (a, dt, sim) => {
+  const off = sim.hunt ? 1 : Math.max(-1, Math.min(1, (a.dist - t.orbit) / 3));
   if (a.blockedByWall) a.side = -a.side;
   sim.walk(a, rotateTangent(_d.copy(a.toPlayer), a.pos, (Math.PI / 2) * a.side * (1 - off)), sim.speed(a), dt);
   if (a.cd <= 0 && a.dist < t.max) sim.go(a, 'crouch');
-});
+};
+const yulecat = leaper(TUNE.yulecat, circling(TUNE.yulecat));
 
 /** Lies in the snow like a lost present, until somebody comes close, shoots at it, or it gets bored. */
 const present = walkingBomb(TUNE.present, (a, dt, sim) => {
@@ -391,10 +395,8 @@ const wraith: Brain = (a, dt, sim) => {
 };
 
 // ------------------------------------------------------------------ the temple planet
-const fists = smasher(TUNE.sentinel, '#b8b294');
-/** A statue until somebody comes close, shoots at it, or it gets bored. */
-const sentinel: Brain = (a, dt, sim) => {
-  const t = TUNE.sentinel;
+/** Stands still until somebody comes close, shoots at it, or it gets bored. */
+const statue = (t: { wake: number; nap: number; rise: number }, awake: Brain): Brain => (a, dt, sim) => {
   if (a.n === 0) {
     sim.stop(a, dt);
     if (a.dist > t.wake && a.t < t.nap && a.hp === a.maxHp && !sim.hunt) return;
@@ -403,8 +405,9 @@ const sentinel: Brain = (a, dt, sim) => {
     sim.ctx.vfx.burst(a.pos, { color: '#b8b294', count: 10, speed: 4 });
     sim.ctx.audio.play('telegraph', { pos: a.pos, pitch: 0.6, volume: 0.7 });
   }
-  if (a.cd2 > 0) { sim.stop(a, dt); sim.turn(a, a.toPlayer, dt); } else fists(a, dt, sim);
+  if (a.cd2 > 0) { sim.stop(a, dt); sim.turn(a, a.toPlayer, dt); } else awake(a, dt, sim);
 };
+const sentinel = statue(TUNE.sentinel, smasher(TUNE.sentinel, '#b8b294'));
 
 /** A pole of three heads that hops after its prey. */
 const totem: Brain = (a, dt, sim) => {
@@ -428,8 +431,59 @@ const totem: Brain = (a, dt, sim) => {
   sim.go(a, 'chase');
 };
 
+// ------------------------------------------------------------------ the castle planet
+/** Aims along a line on the ground, then a fast bolt flies down the corridor. */
+const archer: Brain = (a, dt, sim) => {
+  const t = TUNE.archer;
+  a.strike = Math.max(0, a.strike - dt * 4);
+  if (a.state !== 'aim') {
+    keepRange(a, t.near, t.far, dt, sim);
+    if (a.cd <= 0 && a.dist < t.far + 2) { sim.ctx.audio.play('telegraph', { pos: a.pos, pitch: 1.5, volume: 0.6 }); sim.go(a, 'aim'); }
+    return;
+  }
+  sim.stop(a, dt);
+  if (a.t < t.windup - t.lock) sim.turn(a, a.toPlayer, dt, 7);
+  a.dir.copy(a.fwd);
+  a.wind = clamp01(a.t / t.windup);
+  sim.fx.line(a.pos, a.dir, t.length, 0.35, a.wind, a.def.color);
+  if (a.t < t.windup) return;
+  sim.shoot(a, a.dir, t.speed, t.range, a.def.damage, 'shard', { height: 1.1, scale: 1.2, radius: 0.28 });
+  sim.ctx.audio.play('enemy_shoot', { pos: a.pos, pitch: 1.5 });
+  a.wind = 0; a.strike = 1; a.cd = t.cooldown * sim.ctx.rng.range(0.85, 1.25);
+  sim.go(a, 'chase');
+};
+
+const gargoyle = statue(TUNE.gargoyle, leaper(TUNE.gargoyle, circling(TUNE.gargoyle)));
+
+/** Its blow does not end at the sword: it runs on along a marked line. */
+const knight: Brain = (a, dt, sim) => {
+  const t = TUNE.knight;
+  if (a.state === 'wind') {
+    sim.stop(a, dt);
+    if (a.t < t.windup - t.lock) sim.turn(a, a.toPlayer, dt, 5);
+    a.dir.copy(a.fwd);
+    a.wind = clamp01(a.t / t.windup);
+    sim.fx.line(a.pos, a.dir, t.length, t.width * 2, a.wind, a.def.color);
+    if (a.t < t.windup) return;
+    sim.hitLine(a, a.dir, t.length, t.width, a.def.damage);
+    for (let m = a.radius; m < t.length; m += 1.8) sim.ctx.vfx.burst(sim.point(a.pos, a.dir, m, _p), { color: a.def.color, count: 5, speed: 5 });
+    sim.ctx.audio.play('explosion', { pos: a.pos, volume: 0.45, pitch: 1.1 });
+    jolt(sim.ctx, 0.2, a.pos, 12);
+    a.wind = 0; a.strike = 1;
+    sim.go(a, 'recover');
+  } else if (a.state === 'recover') {
+    sim.stop(a, dt);
+    a.strike = 1 - clamp01((a.t - 0.3) / (t.recover - 0.3));
+    if (a.t > t.recover) { a.strike = 0; a.cd = t.cooldown; sim.go(a, 'chase'); }
+  } else {
+    sim.walk(a, a.toPlayer, sim.speed(a), dt);
+    if (a.dist < t.range && a.cd <= 0 && a.fwd.dot(a.toPlayer) > 0.7) { sim.ctx.audio.play('telegraph', { pos: a.pos, pitch: 0.8 }); sim.go(a, 'wind'); }
+  }
+};
+
 export const BRAINS: Record<Exclude<EnemyId, BossId>, Brain> = {
   grub: biter(TUNE.grub), spitter, hopper, brute: smasher(TUNE.brute, '#c9b08a'), dasher: charger(TUNE.dasher), bomber: walkingBomb(TUNE.bomber), shielder, burrower, broodmother, floater,
   goblin: biter(TUNE.goblin), snowman, present, yulecat, wraith, krampus: charger(TUNE.krampus), icegolem: smasher(TUNE.icegolem, '#e4f0ff'),
   mask: charger(TUNE.mask), sentinel, totem,
+  rat: biter(TUNE.rat), archer, gargoyle, knight,
 };

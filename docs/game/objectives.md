@@ -4,16 +4,16 @@ From wave 2 on most waves ask you to go somewhere. The goals take turns, and a w
 
 ## Which wave has which goal
 
-| Wave | Mossara | Ruinara | Cindral | Glacius | Yulheim |
-|---|---|---|---|---|---|
-| 1 | fight | fight | fight | fight | fight |
-| 2 | beacons | signs | cells | beacons | cells |
-| 3 | cells | beacons | beacons | cells | beacons |
-| 4 | fight | plates | fight | fight | fight |
-| 5 | beacons | fight | cells | beacons | cells |
-| 6 | **boss, ship** | signs | beacons | cells | beacons |
-| 7 | | **boss, ship** | **boss, ship** | fight | **boss, ship** |
-| 8 | | | | **boss, ship** | |
+| Wave | Mossara | Ruinara | Cindral | Glacius | Arkholm | Yulheim |
+|---|---|---|---|---|---|---|
+| 1 | fight | fight | fight | fight | fight | fight |
+| 2 | beacons | signs | cells | beacons | light | cells |
+| 3 | cells | beacons | beacons | cells | beacons | beacons |
+| 4 | fight | plates | fight | fight | plates | fight |
+| 5 | beacons | fight | cells | beacons | fight | cells |
+| 6 | **boss, ship** | signs | beacons | cells | light | beacons |
+| 7 | | **boss, ship** | **boss, ship** | fight | beacons | **boss, ship** |
+| 8 | | | | **boss, ship** | **boss, ship** | |
 
 `GOALS.from` is the first wave with a goal. `GOALS.cycle` is the order on each planet.
 
@@ -21,7 +21,7 @@ From wave 2 on most waves ask you to go somewhere. The goals take turns, and a w
 
 - New enemies keep coming until the goal is reached. Killing everybody does not end the wave.
 - These extra enemies drop nothing, so waiting does not pay.
-- The map is kept at 70% of the usual crowd, at the two puzzles at 40%. This grows if you take long: from 40 s on, up to 130% after 100 s. Then it stays there. For the ship it stays at 50%.
+- The map is kept at 70% of the usual crowd, at the three puzzles at 40%. This grows if you take long: from 40 s on, up to 130% after 100 s. Then it stays there. For the ship it stays at 50%.
 - Hard limit: no new group members while 60 enemies are alive. Only births (broodmothers) and the elites of a duel altar can go a little above it. See `GROWTH` and `WAVES.goalCrowd`.
 - When the goal is reached, the rest dies and a chest appears (rare or better).
 - Arrows at the edge of the screen show every place and the distance. A beam of light marks it from far away.
@@ -55,11 +55,23 @@ Only on Ruinara. Four stones flash one after the other, each with its own note. 
 
 ## Plates
 
-Only on Ruinara. Press 3 plates at the same moment, for 0.8 s.
+On Ruinara and Arkholm. Press 3 plates at the same moment, for 0.8 s.
 
 - Each plate is in its own room. Two stones lie about 26 m from the middle between them. Carry or throw them like cells. A stone on a plate stays there.
 - A player presses a plate while they stand on it. So alone: two stones and you. Three friends need no stone.
-- A heavy enemy presses it too (sentinel, totem). You can lure one onto a plate.
+- A heavy enemy presses it too (sentinel, totem, knight). You can lure one onto a plate.
+
+## Light
+
+Only on Arkholm. A lamp shines at one of the mirrors. Lead the light over **every** mirror and then to the gate.
+
+- Everything stands in one room, never in the one where you are. 3 mirrors, from wave 5 on 4.
+- Stand in the circle of a mirror and it turns to its next stop every 0.9 s. It stops when you leave. The arrow on the ground shows where it looks. Running through turns nothing.
+- A mirror can look at every other mirror and at the gate, never into nothing. So every start can be solved, mostly in more than one way.
+- If the light reaches the gate too early, the gate stays shut and a message says what is missing. There is no other punishment.
+- When all mirrors are lit and the light is at the gate, it opens in 2 s. The mirrors stand still then, so nobody can break it.
+- The light burns enemies: 5 damage, 4 times a second. It never hurts players. Lead the crowd through it.
+- In co-op everybody can turn another mirror at the same time.
 
 ## The ship
 

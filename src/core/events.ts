@@ -30,7 +30,7 @@ export interface GameEvents {
   /** Dash button with a cell or a stone in the hands. */
   'player:throw': Own;
   'goal:start': { goal: GoalKind };
-  /** One part is finished: a beacon is lit, a cell is delivered, a stone lies on its plate. `lost`: the ship loses a chest, or a wrong sign. */
+  /** One part is finished: a beacon is lit, a cell is delivered, a stone lies on its plate. `lost`: the ship loses a chest, a wrong sign, or a gate that the light reached too early. */
   'goal:step': { goal: GoalKind; pos: THREE.Vector3; lost?: boolean };
   'goal:done': { goal: GoalKind; pos: THREE.Vector3 };
   'cargo:taken': { pos: THREE.Vector3 };
@@ -38,6 +38,8 @@ export interface GameEvents {
   'sign:flash': { pos: THREE.Vector3; note: number };
   /** Somebody stepped on a plate. */
   'plate:down': { pos: THREE.Vector3 };
+  /** Somebody turned a mirror to its next place. */
+  'mirror:turned': { pos: THREE.Vector3 };
   'altar:used': { altar: AltarKind; pos: THREE.Vector3 };
   'settings': {};
 }

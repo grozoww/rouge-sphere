@@ -12,6 +12,7 @@ export const GOALS = {
     ruinara: ['signs', 'beacons', 'plates', 'kill'],
     cindral: ['cells', 'beacons', 'kill'],
     glacius: ['beacons', 'cells', 'kill'],
+    arkholm: ['light', 'beacons', 'plates', 'kill'],
     yulheim: ['cells', 'beacons', 'kill'],
   } satisfies Record<PlanetId, readonly WaveGoal[]>,
 } as const;
@@ -63,6 +64,20 @@ export const PLATES = {
   /** Height of the slab in the model, and how far it goes down. */
   up: 0.2, sink: 0.14,
 } as const;
+export const LIGHT = {
+  count: 3, pressure: 0.4, /** From this wave on there are more mirrors. */ more: { from: 5, count: 4 },
+  /** So many mirrors are dark at first. */ dark: 2,
+  /** Half of the first number is the least distance to a room: nobody starts inside of the puzzle. */
+  start: [24, 40], /** From the middle to everything. */ spread: 6.6, clear: 1.6, jitter: 0.6,
+  radius: 1.7, /** Seconds in the circle until the mirror turns to its next stop. */ time: 0.9,
+  /** Seconds that the gate needs to open, and how high its bars go. */
+  hold: 2, gate: 1.9, lift: 1.9,
+  /** Seconds until a gate that the light reached too early says what is missing. */
+  early: 1.8,
+  /** Height of the light in the models, and how fast it runs to its next mirror, metres per second. */
+  height: 1.6, speed: 60,
+  burn: { damage: 5, every: 0.25, width: 0.4 },
+} as const;
 /** Who takes long at a goal gets a bigger crowd: from `after` seconds on it grows for `time` seconds, then it stays. */
 export const GROWTH = { after: 40, time: 60, to: WAVES.goalCrowd } as const;
 export const pressureAt = (start: number, seconds: number) =>
@@ -91,4 +106,4 @@ export const OFFERS = {
 } satisfies Record<AltarKind, { color: string } & Record<string, number | string>>;
 export const ALTAR_KINDS = Object.keys(OFFERS) as AltarKind[];
 
-export const GOAL_COLOR: Record<GoalKind, string> = { beacons: '#35d6ff', cells: '#ffc53a', signs: '#ff9a4a', plates: '#ff7ac8', ship: '#7dffb0' };
+export const GOAL_COLOR: Record<GoalKind, string> = { beacons: '#35d6ff', cells: '#ffc53a', signs: '#ff9a4a', plates: '#ff7ac8', light: '#ffe08a', ship: '#7dffb0' };

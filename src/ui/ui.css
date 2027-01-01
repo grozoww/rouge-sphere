@@ -335,7 +335,7 @@ p.hint { color: var(--muted); font-size: .92rem; }
 .mark.place { font-size: 1.15rem; } .mark.place .icon { color: var(--place); } .place-sign .icon { width: 1.5rem; height: 1.5rem; } .mark.place.hot .place-sign { scale: 1.6; } .mark.place.hot .icon { filter: brightness(1.5); }
 .ask { display: none; position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); align-items: center; gap: .8rem; width: max-content; max-width: min(34rem, 88%); padding: .55rem 1.3rem .6rem 1rem; --edge: var(--place); } .ask.on { display: flex; }
 .ask-sign .icon { width: 2rem; height: 2rem; color: var(--place); display: block; } .ask strong { display: block; font: 700 1.3rem/1.15 var(--num); } .ask div > span { display: block; line-height: 1.25; } .ask .ask-note { color: var(--muted); } .ask.poor .ask-note { color: var(--bad); }
-.ask-throw { display: none; align-items: center; gap: .45rem; white-space: nowrap; } .ask.carry .ask-throw { display: flex; } .ask.carry div > span { display: none; }
+.ask-throw { display: none; align-items: center; gap: .45rem; white-space: nowrap; } .ask.carry .ask-throw { display: flex; } .ask:is(.carry, .turn) div > span { display: none; }
 .cross { position: absolute; left: 0; top: 0; display: none; width: 2.5rem; height: 2.5rem; color: #fff; filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px #000a); } .cross.on { display: block; } .cross svg { width: 100%; height: 100%; display: block; } .cross.hit { color: #ffd75e; }
 
 /* ---------------------------------------------------------------- touch controls */

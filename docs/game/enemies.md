@@ -27,6 +27,17 @@ Health and damage are for strength ×1, wave 1. "Cost" is the price in the wave 
 
 Grubs, hoppers and spitters live here too.
 
+## Arkholm
+
+| Enemy | Health | Damage | Speed | Cost | What it does |
+|---|---|---|---|---|---|
+| Crypt Rat | 13 | 8 | 5.2 | 1 | The swarm. Small and quick |
+| Dead Archer | 32 | 13 | 3.2 | 3 | Keeps its distance and aims along a line on the ground. 0.4 s before the shot the line stops following you |
+| Gargoyle | 58 | 15 | 4.4 | 4 | A statue like the sentinel (7.5 m, a hit, or 9 s). Then it flies around you, drops onto a marked spot and sends out a ring |
+| Black Knight | 125 | 19 | 2.9 | 6 | Its blow runs on along a line of 9 m. Step aside |
+
+Shielders and bombers live here too.
+
 ## Yulheim
 
 | Enemy | Health | Damage | Speed | Cost | What it does |
@@ -47,6 +58,7 @@ Grubs, hoppers and spitters live here too.
 | Temple Titan | 1900 | Slam with a ring, a rain of boulders, a star of cracks: stand between two of them |
 | Magma Colossus | 2200 | Slam with rings, fire bombs, flames |
 | Frost Wyrm | 2400 | Fans of ice, dives under the ice, frost nova |
+| Cursed King | 2400 | Rush, slam with rings, calls archers and rats, and rays of stolen light that turn around him: run with them or dash through one |
 | Baron Humbug | 2150 | Presents, slam with rings, rush, coal volleys, sack of bombs and goblins |
 
 At 50% health a boss roars and enters phase 2: 20% faster, with more shots, rings and births. Every strong attack is marked on the ground first. Rings can be crossed with a dash.
@@ -71,6 +83,7 @@ In a wave with a [goal](objectives.md) extra groups come until the goal is reach
 | Ruinara | 34, 22, 16 | 84, 52, 26 |
 | Cindral | 36, 48, 27 | 86, 73, 35 |
 | Glacius | 34, 70, 42 | 76, 88, 57 |
+| Arkholm | 30, 38, 25 | 72, 62, 37 |
 | Yulheim | 20, 8, 12 | 85, 48, 27 |
 
 "Crowd" is how many should be alive at once. 60 is the hard limit, 75 with the newborn.

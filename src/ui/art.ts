@@ -38,6 +38,7 @@ const SURFACE: Record<PlanetId, string> = {
   ruinara: '<path d="M8 48h48v-7h-7v-7h-7v-7h-6v-8h-8v8h-6v7h-7v7H8z"/><path d="M14 12l8-3 1 6-7 3zM44 10l9 5-4 5-7-5z"/>',
   cindral: '<path d="M4 26l12 5 7-9 10 7 8-14 5 3-8 17 10 6 14-6v6l-15 6-6 13-6-2 5-14-9-5-9 8-13-6-7-6z"/>',
   glacius: '<path d="M14 12l12 16-15 6zM34 6l5 20 13-6zM30 33l16 4-10 19zM16 42l10 4-3 13z"/>',
+  arkholm: '<path d="M10 52V24h5v5h5v-5h5v9h4V16h4v5h5v-5h5v17h4v-9h5v5h5v28z"/><circle cx="17" cy="13" r="4"/>',
   yulheim: '<path d="M32 8l8 12h-4l7 10h-4l8 12H35v9h-6v-9H17l8-12h-4l7-10h-4z"/><circle cx="13" cy="20" r="2.5"/><circle cx="51" cy="16" r="3"/><circle cx="52" cy="46" r="2.500"/><circle cx="12" cy="44" r="3"/>',
 };
 export function planetDisc(id: PlanetId, cls = ''): SVGElement {
