@@ -1,12 +1,33 @@
 import type { Ctx, Seat } from '../core/types';
 import { hint } from './hints';
 
-type Kid = Node | string | null | undefined | false;
+/** Text of an element. Use a function for everything that is built once: it follows the language, see `retranslate`. */
+export type Say = string | (() => string);
+type Kid = Node | Say | null | undefined | false;
+
+const live = new WeakMap<Node, () => void>();
+/** Runs `write` now and after every change of the language. */
+function follow<N extends Node>(node: N, write: () => void): N {
+  live.set(node, write);
+  write();
+  return node;
+}
+/** Writes all texts under `root` again in the language in use. */
+export function retranslate(root: Node) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  do live.get(walk.currentNode)?.(); while (walk.nextNode());
+}
+function liveText(say: () => string) {
+  const node = document.createTextNode('');
+  return follow(node, () => { node.data = say(); });
+}
+/** An `aria-label` that follows the language. */
+export const named = <E extends Element>(el: E, say: () => string): E => follow(el, () => el.setAttribute('aria-label', say()));
 
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...kids: Kid[]): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
   if (cls) el.className = cls;
-  for (const k of kids) if (k) el.append(k);
+  for (const k of kids) if (k) el.append(typeof k === 'function' ? liveText(k) : k);
   return el;
 }
 export function svg(markup: string): SVGElement {
@@ -28,15 +49,16 @@ export function button(act: string, label: Kid | Kid[], onClick: () => void, o: 
   return b;
 }
 /** Asks once before an action that cannot be undone. The question goes away by itself. */
-export function confirmButton(act: string, label: string, question: string, onYes: () => void, o: ButtonOpts = {}): HTMLButtonElement {
+export function confirmButton(act: string, label: () => string, question: () => string, onYes: () => void, o: ButtonOpts = {}): HTMLButtonElement {
   let timer = 0;
-  const text = h('span', '', label);
-  const reset = () => { clearTimeout(timer); timer = 0; text.textContent = label; b.classList.remove('asking'); };
+  const text = h('span'), write = () => { text.textContent = timer ? question() : label(); };
+  follow(text, write);
+  const reset = () => { clearTimeout(timer); timer = 0; write(); b.classList.remove('asking'); };
   const b = button(act, text, () => {
     if (timer) { reset(); return onYes(); }
-    text.textContent = question;
-    b.classList.add('asking');
     timer = window.setTimeout(reset, 2500);
+    write();
+    b.classList.add('asking');
   }, o);
   b.addEventListener('blur', () => { if (timer) reset(); });
   return b;

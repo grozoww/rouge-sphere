@@ -10,9 +10,11 @@ const squash = (p: Pose, y: number) => { p.sy = y; p.sx = p.sz = 1 / Math.sqrt(y
 const { sin, cos, abs, max, min, PI } = Math;
 
 /** Radians of leg cycle per metre walked. */
-const STRIDE: Partial<Record<Actor['type'], number>> = { grub: 7, spitter: 3.6, brute: 2, dasher: 3.4, bomber: 4.6, shielder: 3, broodmother: 2.6, boss_hive: 1.3, boss_magma: 1.2, goblin: 5.5, snowman: 3, present: 5.5, yulecat: 2.6, krampus: 2.4, icegolem: 1.9, boss_humbug: 1.25 };
+const STRIDE: Partial<Record<Actor['type'], number>> = { grub: 7, spitter: 3.6, brute: 2, dasher: 3.4, bomber: 4.6, shielder: 3, broodmother: 2.6, boss_hive: 1.3, boss_magma: 1.2, goblin: 5.5, snowman: 3, present: 5.5, yulecat: 2.6, krampus: 2.4, icegolem: 1.9, boss_humbug: 1.25, sentinel: 2.3, totem: 3.2, boss_titan: 1.2 };
 /** Both fists go up, then smash down. */
-const SMASHES: Partial<Record<Actor['type'], readonly string[]>> = { brute: ['wind', 'recover'], icegolem: ['wind', 'recover'], boss_magma: ['slam', 'bombs', 'roar'], boss_humbug: ['slam', 'gifts', 'roar', 'sack'] };
+const SMASHES: Partial<Record<Actor['type'], readonly string[]>> = { brute: ['wind', 'recover'], icegolem: ['wind', 'recover'], boss_magma: ['slam', 'bombs', 'roar'], boss_humbug: ['slam', 'gifts', 'roar', 'sack'], sentinel: ['wind', 'recover'], boss_titan: ['slam', 'rocks', 'cracks', 'roar'] };
+/** Still a statue. */
+const asleep = (a: Actor) => a.type === 'sentinel' && a.n === 0;
 const cycle = (a: Actor) => a.walk * (STRIDE[a.type] ?? 3);
 /** 0 standing, 1 at full speed. */
 const pacing = (a: Actor) => min(1, a.vel.length() / (a.def.speed * 0.7));
@@ -96,6 +98,22 @@ export function poseRoot(a: Actor, time: number, p: Pose) {
       p.y = abs(sin(c)) * 0.16 * go; p.rz = sin(c) * 0.06 * go;
       p.rx = a.state === 'rush' ? 0.5 * a.strike - 0.2 * a.wind : a.state === 'slam' ? -0.22 * a.wind + 0.4 * a.strike : a.state === 'sack' ? 0.3 * a.wind : -0.1 * a.wind + 0.15 * a.strike;
       break;
+    case 'mask':
+      p.y = idle * 0.16 + 0.12 * a.wind; p.z = -0.45 * a.wind; p.rx = 0.15 * go - 0.35 * a.wind + 0.9 * a.strike; p.rz = sin(time * 1.8 + a.seed * 5) * 0.12 + sin(time * 50) * 0.05 * a.wind;
+      break;
+    case 'sentinel':
+      if (asleep(a)) break;
+      // shakes the dust off
+      if (a.cd2 > 0 && a.state === 'chase') { p.x = sin(time * 55) * 0.05; break; }
+      p.y = abs(sin(c)) * 0.09 * go; p.rz = sin(c) * 0.06 * go; p.rx = 0.06 * go - 0.2 * a.wind + 0.4 * a.strike;
+      break;
+    case 'totem':
+      squash(p, 1 - 0.1 * abs(cos(c)) * go - 0.08 * a.wind + 0.12 * a.strike);
+      p.y = abs(sin(c)) * 0.3 * go; p.rz = sin(c) * 0.1 * go;
+      break;
+    case 'boss_titan':
+      p.y = abs(sin(c)) * 0.12 * go; p.rz = sin(c) * 0.05 * go; p.rx = a.state === 'rocks' ? -0.15 * a.wind : -0.2 * a.wind + 0.4 * a.strike;
+      break;
     case 'boss_frost':
       p.y = 0.25 + idle * 0.15; p.rx = a.state === 'dive' ? 0.7 * a.wind - 0.35 * a.strike : -0.15 * a.wind + 0.15 * a.strike;
       break;
@@ -117,10 +135,11 @@ export function posePart(a: Actor, part: string, side: number, time: number, p: 
       else gallop(a, part === 'leg_fl' || part === 'leg_br' ? c : c + PI, go, p);
       break;
     case 'arm_l': case 'arm_r':
+      if (asleep(a)) { p.rx = -0.25; break; }
       if (SMASHES[a.type]?.includes(a.state)) {
         p.rx = -swing * side * 0.5 - 2.5 * a.wind * (a.strike > 0 ? 0 : 1) - 0.6 * a.strike;
         p.rz = side * 0.25 * a.wind;
-      } else if (a.type === 'boss_magma' || a.type === 'boss_humbug') p.rx = -swing * side * 0.4 - 1.35 * max(a.wind, a.strike);
+      } else if (a.type === 'boss_magma' || a.type === 'boss_humbug' || a.type === 'boss_titan') p.rx = -swing * side * 0.4 - 1.35 * max(a.wind, a.strike);
       else if (a.type === 'boss_hive') { p.rx = -swing * side * 0.5 + 0.6 * a.strike; p.rz = side * (0.5 * a.wind + 0.05 * idle); }
       else if (a.type === 'snowman') { p.rz = side * 0.08 * idle; p.rx = side > 0 === (a.n % 2 === 0) ? -2 * a.wind + 0.9 * a.strike : 0.15 * idle; }
       else if (a.type === 'wraith') { p.rx = -1.1 * a.wind + 0.35 * a.strike + 0.12 * idle; p.rz = side * (0.12 + 0.5 * a.wind); }
@@ -129,6 +148,7 @@ export function posePart(a: Actor, part: string, side: number, time: number, p: 
       else p.rx = a.state === 'air' ? -1.2 : -swing * side * 0.3 - 0.3 * a.wind;
       break;
     case 'head':
+      if (asleep(a)) { p.rx = 0.5; break; }
       p.rx = 0.05 * idle + (a.type === 'spitter' || a.type === 'broodmother' ? -0.5 * a.wind + 0.5 * a.strike : -0.25 * a.wind + 0.2 * a.strike);
       p.ry = a.state === 'stun' ? sin(time * 9) * 0.5 : 0.08 * sin(time * 1.3 + a.seed * 7);
       break;
@@ -140,6 +160,8 @@ export function posePart(a: Actor, part: string, side: number, time: number, p: 
     case 'seg_1': case 'seg_2': {
       const k = part === 'seg_1' ? 1 : 2, slow = a.type === 'boss_frost';
       if (a.type === 'burrower') { p.ry = 0.1 * idle; break; }
+      // the heads look around, and spin before they shoot
+      if (a.type === 'totem') { p.ry = sin(time * 0.9 + k * 2 + a.seed * 9) * 0.5 + (k === 1 ? -1 : 1) * a.wind * a.wind * PI * 2; break; }
       p.ry = slow ? sin(time * 2 - k * 0.8) * 0.16 * k : sin(c - k * 1.1) * 0.35 * go;
       p.y = slow ? sin(time * 1.6 - k) * 0.12 : max(0, sin(c * 2 - k)) * 0.07 * go;
       break;
@@ -166,6 +188,7 @@ export function posePart(a: Actor, part: string, side: number, time: number, p: 
     }
     case 'core': scale(p, 1 + 0.08 * sin(time * 4) + 0.35 * max(a.wind, a.strike)); break;
     case 'wing_l': case 'wing_r':
+      if (a.type === 'mask') { p.rz = side * (0.35 * sin(time * 9 + a.seed * 7) + 0.5 * a.wind - 0.6 * a.strike); break; }
       p.rz = side * (0.12 + 0.22 * sin(time * 3) + 0.55 * a.wind - 0.5 * a.strike); p.ry = side * -0.3 * (a.state === 'dive' ? a.sink : 0);
       break;
   }

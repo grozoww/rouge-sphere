@@ -1,7 +1,7 @@
 # Rouge Sphere: team contract
 
 Browser roguelike shooter. An alien in a space suit runs on a small spherical planet and clears waves of other aliens.
-After each wave: pick 1 of 3 power-ups. Gear and weapons drop from elites, bosses and chests. Last wave = boss. 3 planets, one after another, the build carries over. Planets with `holiday` are outside this order: open only in their season (`src/core/season.ts`), one planet, never saved. Each planet names its own weapons, swarm enemy and hero model in `src/core/planets.ts`.
+After each wave: pick 1 of 3 power-ups. Gear and weapons drop from elites, bosses and chests. Last wave = boss. 4 planets, one after another, the build carries over. Planets with `holiday` are outside this order: open only in their season (`src/core/season.ts`), one planet, never saved. Each planet names its own weapons, swarm enemy and hero model in `src/core/planets.ts`.
 Look: stylised low-poly, chunky toy shapes, saturated glow accents over darker bodies, strong silhouettes, readable from a camera ~20 m above.
 
 Stack: TypeScript (strict), three.js 0.188, Vite, plain DOM + CSS for UI. No new dependencies.
@@ -9,10 +9,11 @@ Stack: TypeScript (strict), three.js 0.188, Vite, plain DOM + CSS for UI. No new
 ## Folders (edit ONLY your own)
 | Owner | Folders |
 |---|---|
-| lead | `src/core/`, `src/main.ts`, `index.html`, `tools/shot.mjs`, `docs/`, configs, `package.json` |
+| lead | `src/core/`, `src/i18n/`, `src/main.ts`, `index.html`, `tools/shot.mjs`, `docs/`, configs, `package.json` |
 | art | `tools/blender/`, `public/models/` |
 | combat | `src/combat/`, `tests/combat*` : player, weapons, projectiles, loot, upgrades, gear |
-| enemies | `src/enemies/`, `tests/enemies*` : 10 enemies, 3 bosses, waves |
+| enemies | `src/enemies/`, `tests/enemies*` : enemies, bosses, waves |
+| objectives | `src/objectives/`, `tests/objectives*` : map goals, puzzles, altars, which wave has what |
 | world | `src/world/`, `src/vfx/`, `src/audio/`, `tests/world*` : planets, sky, light, hazards, particles, sound |
 | ui | `src/ui/`, `tests/ui*` : menu, settings, HUD, reward, inventory, debug panel |
 
@@ -29,6 +30,7 @@ Do not run git commands. Do not stop processes you did not start. Never touch th
 - React to `events` instead of calling into unrelated systems. Audio and UI should be almost fully event-driven.
 - Other modules may still be stubs while you work. Code against the interface, not against the stub.
 - Static numbers (weapons, enemies, upgrades) go in data tables, separate from logic.
+- All texts live in `src/i18n/`, in every language, and are read from `t` when they are shown. See [languages.md](languages.md).
 - Do not leave TODOs or dead code. Comments only for things the code cannot say.
 
 ## Checking your work

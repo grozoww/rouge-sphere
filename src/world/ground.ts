@@ -34,6 +34,34 @@ const SURF: Record<PlanetId, string> = {
       height = cushion * .07 + moss * (.05 + .025 * smoothstep(0., .4, tuftlet.x)) + fine * .03 + pebble * .05 - root * where * .03;
       rough = mix(.8, 1., moss);
     }`,
+  ruinara: /* glsl */`
+    void surf(vec3 p, out vec3 col, out float height, out float glow, out float rough) {
+      vec3 q = p + 1.1 * (vec3(vnoise(p * .35), vnoise(p * .35 + 9.), vnoise(p * .35 + 21.)) - .5);
+      float fine = fbm(p * 2.3), mid = fbm(q * .45 + 5.), big = fbm(q * .12 + 15.);
+      vec3 tuftlet = voronoi(p * 2.4 + 5.);
+      vec3 grass = mix(vec3(.040, .070, .020), vec3(.115, .130, .034), smoothstep(.35, .7, mid));
+      grass = mix(grass, vec3(.030, .085, .040), smoothstep(.5, .62, fbm(q * .17 + 40.)) * .8);
+      grass *= (.75 + .5 * smoothstep(0., .4, tuftlet.x)) * (.8 + .4 * fine);
+      // the old paving: some stones are gone, moss fills the joints
+      vec3 slab = voronoi(q * .52 + 3.);
+      float paved = smoothstep(.47, .51, big + (slab.y - .5) * .16);
+      float joint = smoothstep(.03, .085, slab.x + (fine - .5) * .05);
+      float worn = smoothstep(.50, .66, fbm(p * .7 + 60.));
+      vec3 stone = mix(vec3(.105, .098, .072), vec3(.215, .200, .150), slab.y) * (.72 + .5 * fine);
+      stone = mix(stone, vec3(.070, .100, .034), worn * .7);
+      vec3 chip = voronoi(q * 1.7 + 11.);
+      float hair = (1. - smoothstep(.01, .04, chip.x)) * step(.55, slab.y);
+      stone *= 1. - .35 * hair;
+      float face = paved * joint;
+      col = mix(grass, stone, face);
+      col *= 1. - .35 * paved * (1. - joint);
+      // a ring or a sun is cut into a few of the stones
+      float carved = step(.80, slab.y) * face * (1. - worn), ring = smoothstep(.035, .012, abs(slab.z - .24)) + smoothstep(.06, .03, slab.z);
+      glow = clamp(carved * ring, 0., 1.) * .75;
+      col *= 1. - .5 * carved * ring;
+      height = face * (.085 + .02 * slab.y - .02 * hair) + (1. - paved) * (.04 + .03 * smoothstep(0., .4, tuftlet.x)) + fine * .03 - carved * ring * .03;
+      rough = mix(1., .78, face);
+    }`,
   cindral: /* glsl */`
     void surf(vec3 p, out vec3 col, out float height, out float glow, out float rough) {
       vec3 q = p + .9 * (vec3(vnoise(p * .7), vnoise(p * .7 + 9.), vnoise(p * .7 + 21.)) - .5);
@@ -111,6 +139,14 @@ const POOL_LOOK: Record<PlanetId, string> = {
       bub += smoothstep(.05, .0, abs(d - r)) * (1. - life) + smoothstep(r, r * .4, d) * .25 * (1. - life);
     }
     col += uPoolHot * bub * .55;`,
+  ruinara: /* glsl */`
+    // quicksand: rings that run to the middle and sink
+    float r = length(mid), turn = atan(mid.y, mid.x) + r * 1.1 - uTime * .35;
+    float grain = vnoise(vec3(uv * 3.2, uTime * .1)) * .6 + vnoise(vec3(uv * 7.5, 3.)) * .4;
+    float ripple = sin(r * 6. + uTime * 2.2 + 2.2 * sin(turn * 2.) + grain * 2.5) * .5 + .5;
+    col = mix(uPoolDeep, uPoolMid, .35 + .5 * ripple * (.6 + .4 * grain));
+    col *= mix(.25, 1., smoothstep(.1, pool.y * .55, r));
+    col += uPoolHot * smoothstep(.80, .98, ripple) * .22 + uPoolHot * smoothstep(.72, .8, grain) * .12;`,
   cindral: /* glsl */`
     vec2 fl = uv * .55 + vec2(vnoise(vec3(uv * .5, uTime * .12)), vnoise(vec3(uv * .5 + 8., uTime * .12))) * 1.6;
     float heat = vnoise(vec3(fl * 1.6, uTime * .16)) * .6 + vnoise(vec3(fl * 3.7 + 3., uTime * .3)) * .4;

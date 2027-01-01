@@ -2,13 +2,14 @@ import { Object3D, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createDrops } from '../src/combat';
 import { createSanta, SANTA } from '../src/combat/santa';
-import { UPGRADE_DEFS, upgradesFor } from '../src/combat/upgradeDefs';
-import { WEAPON_DEFS } from '../src/combat/weaponDefs';
+import { upgradeText } from '../src/combat/texts';
+import { UPGRADE_DEFS } from '../src/combat/upgradeDefs';
 import { Assets } from '../src/core/assets';
 import { PLANETS, PLANET_ORDER, planetAfter, seasonalPlanets } from '../src/core/planets';
 import { isWinter } from '../src/core/season';
 import { pointAt, surfaceDistance } from '../src/core/sphere';
 import { WEAPON_IDS } from '../src/core/types';
+import { LANGS, setLanguage, t } from '../src/i18n';
 import { makeGame } from './enemies.helpers';
 
 describe('season', () => {
@@ -21,7 +22,8 @@ describe('season', () => {
   });
   it('the holiday planet is not a step of the campaign', () => {
     expect(PLANET_ORDER).not.toContain('yulheim');
-    expect(planetAfter('mossara')).toBe('cindral');
+    expect(planetAfter('mossara')).toBe('ruinara');
+    expect(planetAfter('ruinara')).toBe('cindral');
     expect(planetAfter('glacius')).toBeUndefined();
     expect(planetAfter('yulheim')).toBeUndefined();
   });
@@ -33,13 +35,14 @@ describe('arsenal', () => {
     expect([...campaign, ...holiday].sort()).toEqual([...WEAPON_IDS].sort());
   });
   it('cards name only weapons that can be found on the planet', () => {
-    for (const { weapons } of [PLANETS.mossara, PLANETS.yulheim]) {
-      const others = WEAPON_IDS.filter((id) => !weapons.includes(id)).map((id) => WEAPON_DEFS[id].name);
-      for (const card of upgradesFor(weapons)) for (const name of others) expect(card.description, card.id).not.toContain(name);
+    for (const lang of LANGS) {
+      setLanguage(lang);
+      for (const { weapons } of [PLANETS.mossara, PLANETS.yulheim]) {
+        const others = WEAPON_IDS.filter((id) => !weapons.includes(id)).map((id) => t.weapons[id].name);
+        for (const card of UPGRADE_DEFS) for (const name of others) expect(upgradeText(card, weapons), `${lang} ${card.id}`).not.toContain(name);
+      }
     }
-  });
-  it('the cards themselves are the same everywhere', () => {
-    expect(upgradesFor(PLANETS.yulheim.weapons).map((u) => u.id)).toEqual(UPGRADE_DEFS.map((u) => u.id));
+    setLanguage('en');
   });
 });
 

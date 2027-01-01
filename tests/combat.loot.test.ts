@@ -3,12 +3,15 @@ import { describe, expect, test } from 'vitest';
 import { GEAR_EFFECTS } from '../src/combat/gearDefs';
 import { BASE_STATS, computeStats, STAT_LIMITS } from '../src/combat/stats';
 import { UP } from '../src/combat/tuning';
+import { upgradeText } from '../src/combat/texts';
 import { UPGRADE_DEFS } from '../src/combat/upgradeDefs';
+import { PLANETS } from '../src/core/planets';
 import { STATUS } from '../src/enemies/data';
-import { RARITIES, WEAPON_IDS, type Rarity, type StatKey, type StatMod } from '../src/core/types';
+import { RARITIES, WEAPON_IDS, type Rarity, type StatKey, type StatMod, type UpgradeDef } from '../src/core/types';
 import { fakeCtx } from './combat.fake';
 
 const nameOf = (c: ReturnType<ReturnType<typeof fakeCtx>['ctx']['loot']['rollChoices']>[number]) => (c.kind === 'upgrade' ? c.upgrade.id : c.weapon);
+const textOf = (u: UpgradeDef) => upgradeText(u, PLANETS.mossara.weapons);
 
 describe('stats', () => {
   test('adds first, then multipliers, in any order', () => {
@@ -35,12 +38,12 @@ describe('stats', () => {
 describe('upgrades', () => {
   test('ids are unique, every card has text and at least 8 change behaviour', () => {
     expect(new Set(UPGRADE_DEFS.map((u) => u.id)).size).toBe(UPGRADE_DEFS.length);
-    for (const u of UPGRADE_DEFS) expect(u.description, u.id).toMatch(/\d|bend/);
+    for (const u of UPGRADE_DEFS) expect(textOf(u), u.id).toMatch(/\d|bend/);
     expect(UPGRADE_DEFS.filter((u) => !u.mods?.length).length).toBeGreaterThanOrEqual(8);
   });
   test('percent in the text equals the mod', () => {
     const u = UPGRADE_DEFS.find((d) => d.id === 'overcharge')!, f = fakeCtx();
-    expect(u.description).toBe('+15% damage.');
+    expect(textOf(u)).toBe('+15% damage.');
     f.ctx.loot.giveUpgrade('overcharge'); f.ctx.loot.giveUpgrade('overcharge');
     expect(f.ctx.player.stats.damage).toBeCloseTo(1.3);
   });
@@ -198,7 +201,7 @@ describe('cards that do nothing are not offered', () => {
     const a = only('rail'), b = only('rail'), c = only('rail');
     a.ctx.loot.giveUpgrade('thorns');
     expect(offered(a)).toEqual(['burst']);
-    b.ctx.loot.addGear({ ...b.ctx.loot.rollGear('legendary', 'core'), effectId: 'nova' });
+    b.ctx.loot.addGear({ ...b.ctx.loot.rollGear('legendary', 'core'), effect: 'nova' });
     expect(offered(b)).toEqual(['burst']);
     c.ctx.loot.giveUpgrade('incendiary');
     expect(offered(c)).toEqual(['wildfire']);
@@ -239,7 +242,7 @@ describe('Split Chamber', () => {
 
 describe('cold field text', () => {
   test('the freeze time in the text is the time the enemy logic needs', () => {
-    const f = fakeCtx(), text = UPGRADE_DEFS.find((u) => u.id === 'chill')!.description, e = f.enemy(2);
+    const f = fakeCtx(), text = textOf(UPGRADE_DEFS.find((u) => u.id === 'chill')!), e = f.enemy(2);
     f.ctx.loot.giveUpgrade('chill');
     const seconds = Number(/After ([\d.]+) s/.exec(text)![1]);
     f.run(seconds);
@@ -257,8 +260,8 @@ describe('gear', () => {
       expect(g.mods).toHaveLength(count[rarity]);
       expect(new Set(g.mods.map((m) => m.stat)).size).toBe(g.mods.length);
       for (const m of g.mods) expect(m.add ?? m.mul).not.toBe(0);
-      if (g.effectId) { effects.add(g.effectId); expect(['epic', 'legendary']).toContain(rarity); expect(g.effect).toBe(GEAR_EFFECTS[g.effectId as keyof typeof GEAR_EFFECTS].text); }
-      if (rarity === 'legendary') expect(g.effectId).toBeTruthy();
+      if (g.effect) { effects.add(g.effect); expect(['epic', 'legendary']).toContain(rarity); expect(GEAR_EFFECTS[g.effect]).toBe(g.slot); }
+      if (rarity === 'legendary') expect(g.effect).toBeTruthy();
     }
     expect(effects.size).toBe(8);
   });

@@ -21,7 +21,8 @@ export class Game implements GameFlow {
   constructor(private ctx: Ctx, private setParty: (party: readonly SeatDevice[]) => void) {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? '[]') as PlanetId[];
-      this.unlocked = PLANET_ORDER.filter((p, i) => i === 0 || saved.includes(p));
+      // everything up to the furthest planet, also one that joined the journey after the save
+      this.unlocked = PLANET_ORDER.slice(0, 1 + Math.max(0, ...saved.map((p) => PLANET_ORDER.indexOf(p))));
     } catch { /* keep default */ }
     this.unlocked.push(...seasonalPlanets(new Date()));
     const e = ctx.events;
@@ -35,6 +36,8 @@ export class Game implements GameFlow {
       if (s) s.downs++;
       if (this.state === 'playing' && !this.anyoneUp) this.setState('gameover');
     });
+    // the boss is the hard part: falling on the way to the ship does not lose the next planet
+    e.on('goal:start', ({ goal }) => { if (goal === 'ship') this.unlockNext(); });
     e.on('wave:cleared', () => {
       if (this.state !== 'playing' || this.clearTimer >= 0) return;
       this.run.wavesCleared++;
@@ -63,10 +66,12 @@ export class Game implements GameFlow {
     if (this.clearTimer >= 0) return;
     this.clearTimer = -1;
     if (this.ctx.waves.wave < this.planet.waves) return this.setState('reward');
+    this.unlockNext();
+    this.setState(planetAfter(this.planet.id) ? 'planetclear' : 'victory');
+  }
+  private unlockNext() {
     const next = planetAfter(this.planet.id);
-    if (!next) return this.setState('victory');
-    if (!this.unlocked.includes(next)) { this.unlocked.push(next); this.save(); }
-    this.setState('planetclear');
+    if (next && !this.unlocked.includes(next)) { this.unlocked.push(next); this.save(); }
   }
 
   /** Clears everything on the map but keeps the build. */
@@ -74,7 +79,7 @@ export class Game implements GameFlow {
     const c = this.ctx;
     this.planet = PLANETS[planet];
     this.clearTimer = -1;
-    for (const s of [c.projectiles, c.enemies, c.waves, c.vfx]) s.reset?.();
+    for (const s of [c.projectiles, c.enemies, c.waves, c.objectives, c.vfx]) s.reset?.();
     c.world.load(this.planet);
     c.drops.reset?.();
     this.lineUp();
@@ -111,12 +116,13 @@ export class Game implements GameFlow {
   /** Starting on a later planet skips earlier rewards, so hand out a part of them. */
   private giveStarterKit({ loot, weapons, player, rng }: Ctx, skippedPlanets: number) {
     if (skippedPlanets <= 0) return;
+    const rarity = skippedPlanets > 1 ? 'epic' : 'rare';
     const spare = this.planet.weapons.filter((w) => !weapons.slots.some((s) => s?.def.id === w));
-    weapons.give(rng.pick(spare), skippedPlanets > 1 ? 'epic' : 'rare');
+    weapons.give(rng.pick(spare), rarity);
     for (const slot of rng.chance(0.5) ? (['suit', 'boots'] as const) : (['helmet', 'core'] as const)) {
-      loot.addGear(loot.rollGear(skippedPlanets > 1 ? 'epic' : 'rare', slot));
+      loot.addGear(loot.rollGear(rarity, slot));
     }
-    for (let i = 0; i < skippedPlanets * 4; i++) {
+    for (let i = 0; i < skippedPlanets * 3; i++) {
       const card = loot.rollChoices().find((c) => c.kind === 'upgrade');
       if (card) loot.applyChoice(card);
     }
@@ -145,7 +151,7 @@ export class Game implements GameFlow {
   quitToMenu() {
     const c = this.ctx;
     this.clearTimer = -1;
-    for (const s of [c.projectiles, c.enemies, c.waves, c.vfx, c.drops, ...c.seats.map((x) => x.ctx.loot)]) s.reset?.();
+    for (const s of [c.projectiles, c.enemies, c.waves, c.objectives, c.vfx, c.drops, ...c.seats.map((x) => x.ctx.loot)]) s.reset?.();
     this.setParty(['any']);
     // takes off the team colour
     c.player.reset?.();

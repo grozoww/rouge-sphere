@@ -42,6 +42,14 @@ export const TRACKS: Record<TrackId, TrackDef> = {
     lead: { voice: 'bell', octave: 2, level: 0.055, density: 0.24 },
     drums: { kick: 'x.....x...x.....', tom: '...x..o....x.oo.', wood: 'o.x.o..xo.x.o.x.', hat: '..o...o...o...o.' }, fill: 'tom',
   },
+  ruinara: {
+    bpm: 92, root: 43, scale: [0, 1, 4, 5, 7, 8, 10], chords: [0, 0, 1, 0, 3, 0, 6, 1], level: 0.62, reverb: 0.5, swing: 0.1, calmBeat: 0.45,
+    pad: { wave: 'triangle', octave: 1, cutoff: 900, level: 0.32, seventh: true },
+    bass: { wave: 'triangle', octave: -1, cutoff: 460, bite: 2, level: 0.42, hold: 3, pattern: 'x.....x.x...5...' },
+    arp: { voice: 'pluck', octave: 1, level: 0.11, chance: 0.75, pattern: 'x..x..x.x..x.x..' },
+    lead: { voice: 'bell', octave: 2, level: 0.06, density: 0.26 },
+    drums: { kick: 'x.......x..x....', tom: '..x.x.o...x.x.oo', wood: 'x..o..x..o..x.o.', metal: '............o...' }, fill: 'tom',
+  },
   cindral: {
     bpm: 112, root: 40, scale: [0, 1, 3, 5, 7, 8, 10], chords: [0, 0, 1, 0, 0, 0, 5, 1], level: 0.6, reverb: 0.22, swing: 0, calmBeat: 0.4,
     pad: { wave: 'sawtooth', octave: 1, cutoff: 620, level: 0.3 },

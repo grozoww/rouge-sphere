@@ -1,14 +1,14 @@
 /** One player's part of the screen, as a DOM box. */
 import type { Seat } from '../core/types';
+import { t } from '../i18n';
 import { h } from './dom';
 
 /** Room that the content of a pane needs, in rem. In less room everything shrinks together. */
 const NEEDS = { w: 50, h: 28 };
 
-export const NO_PAD = 'No gamepad. Press a button on one.';
-export const playerName = (index: number) => `Player ${index + 1}`;
+export const noPad = () => t.ui.noPad;
 export const playerTag = (seat: Seat) => {
-  const el = h('span', 'player-tag', playerName(seat.index));
+  const el = h('span', 'player-tag', () => t.ui.player(seat.index + 1));
   el.style.setProperty('--seat', seat.color);
   return el;
 };

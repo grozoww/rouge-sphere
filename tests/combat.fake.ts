@@ -27,7 +27,7 @@ export function fakeCtx(seed = 1, players = 1) {
     input: { fire: false, wheel: 0, mode: 'mouse', aimStick: new Vector2(), aimPoint: new Vector3(0, 0, -R), justPressed: (c: string) => pressed.has(c), move: (o: Vector2) => o.copy(move) },
     vfx: { burst: noop, explosion: noop, telegraph: noop, beam: noop, ring: noop, muzzle: noop },
     game: { state: 'playing' },
-    world: { planet: PLANETS.mossara, radius: R, obstacles, collide: () => false, isHazard: () => hazard },
+    world: { planet: PLANETS.mossara, radius: R, obstacles, around: () => obstacles, rooms: [], ways: null, collide: () => false, isHazard: () => hazard },
     enemies: {
       list,
       damage(enemy: Enemy, amount: number, opts: DamageOpts = {}) {

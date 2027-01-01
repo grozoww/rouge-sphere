@@ -25,8 +25,8 @@ export function tint(g: BufferGeometry, shade: number | readonly [r: number, g: 
 const merge = (...g: BufferGeometry[]) => mergeGeometries(g)!;
 
 // linear colours of the shapes that bring their own paint
-const RED = [0.72, 0.025, 0.04] as const, WHITE_PAINT = [0.94, 0.95, 1] as const, GOLD = [1, 0.55, 0.06] as const, PLUM = [0.2, 0.05, 0.36] as const, MOSS = [0.16, 0.5, 0.06] as const, COAL = [0.045, 0.04, 0.06] as const;
-const PAINTED: ReadonlySet<Look> = new Set<Look>(['snow', 'cane', 'gift', 'stolen', 'coal']);
+const RED = [0.72, 0.025, 0.04] as const, WHITE_PAINT = [0.94, 0.95, 1] as const, GOLD = [1, 0.55, 0.06] as const, PLUM = [0.2, 0.05, 0.36] as const, MOSS = [0.16, 0.5, 0.06] as const, COAL = [0.045, 0.04, 0.06] as const, ROCK = [0.3, 0.28, 0.2] as const;
+const PAINTED: ReadonlySet<Look> = new Set<Look>(['snow', 'cane', 'gift', 'stolen', 'coal', 'boulder']);
 /** The glow lies on top of the shape, a full one would wash the paint out. */
 const PAINT_GLOW = 0.4;
 
@@ -69,8 +69,9 @@ const SHAPES: Record<Look, () => BufferGeometry> = {
   gift: () => box(RED, GOLD),
   stolen: () => box(PLUM, MOSS),
   coal: () => tint(new IcosahedronGeometry(1, 0), COAL),
+  boulder: () => merge(tint(new BoxGeometry(1.5, 1.4, 1.5), ROCK), tint(new BoxGeometry(1.1, 0.3, 1.1).translate(0, 0.66, 0), MOSS)),
 };
-const TRAIL: Record<Look, number> = { bolt: 1, orb: 0.7, rocket: 2.2, flame: 0, disc: 0.9, acid: 0.8, shard: 0.9, fireball: 1.6, snow: 0.8, icicle: 1.3, cane: 0.9, gift: 0.7, stolen: 0.7, coal: 1 };
+const TRAIL: Record<Look, number> = { bolt: 1, orb: 0.7, rocket: 2.2, flame: 0, disc: 0.9, acid: 0.8, shard: 0.9, fireball: 1.6, snow: 0.8, icicle: 1.3, cane: 0.9, gift: 0.7, stolen: 0.7, coal: 1, boulder: 0.9 };
 /** These point where they fly, all others tumble. */
 const STRAIGHT: ReadonlySet<Look> = new Set<Look>(['bolt', 'rocket', 'shard', 'icicle']);
 const LOOKS = Object.keys(SHAPES) as Look[];

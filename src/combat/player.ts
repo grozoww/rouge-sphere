@@ -70,7 +70,7 @@ export function createPlayer(ctx: Ctx): PlayerSystem {
   }
 
   const p = {
-    pos: new Vector3(0, 28, 0), aim: new Vector3(0, 0, -1), vel: new Vector3(), radius: PLAYER.radius, object: rig.object, hp: stats.maxHp, stats, alive: true, help: 0,
+    pos: new Vector3(0, 28, 0), aim: new Vector3(0, 0, -1), vel: new Vector3(), radius: PLAYER.radius, object: rig.object, hp: stats.maxHp, stats, alive: true, help: 0, carrying: false,
     get dashCooldownFrac() { return Math.max(0, Math.min(1, dashCd / dashTotal)); },
     get invulnerable() { return dashImmune > 0 || hitImmune > 0 || shieldT > 0; },
 
@@ -124,14 +124,17 @@ export function createPlayer(ctx: Ctx): PlayerSystem {
       wish.set(0, 0, 0).addScaledVector(ctx.rig.right, input.x).addScaledVector(ctx.rig.forward, input.y);
       const want = Math.min(1, input.length());
       if (want > 0) toTangent(wish, p.pos).setLength(want);
-      if (ctx.input.justPressed('Space') && dashCd <= 0 && dashT <= 0) startDash();
+      if (ctx.input.justPressed('Space') && dashT <= 0) {
+        if (p.carrying) ctx.events.emit('player:throw', {});
+        else if (dashCd <= 0) startDash();
+      }
 
       if (dashT > 0) {
         dashT -= dt;
         p.vel.copy(dashDir).multiplyScalar(PLAYER.dashSpeed);
         walk.copy(dashDir).multiplyScalar(stats.moveSpeed);
       } else {
-        const speed = stats.moveSpeed * C.buffs.speed * slowFactor;
+        const speed = stats.moveSpeed * C.buffs.speed * slowFactor * (p.carrying ? PLAYER.carrySpeed : 1);
         tmp.copy(wish).multiplyScalar(speed).sub(walk);
         const change = tmp.length(), step = PLAYER.accel * dt;
         walk.addScaledVector(tmp, change > step ? step / change : 1);

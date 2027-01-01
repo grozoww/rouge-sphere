@@ -1,4 +1,5 @@
 import type { PlanetId } from '../core/types';
+import type { RoomPlan } from './rooms';
 
 /** Edge of a pool: r * (1 + a2 sin(2t+p2) + a3 sin(3t+p3) + a5 sin(5t+p5)). The ground shader uses the same formula. */
 export type PoolShape = readonly [a2: number, a3: number, a5: number];
@@ -13,6 +14,8 @@ export interface Theme {
     pools: readonly [number, number];
     poolRadius: readonly [number, number];
     poolShape: PoolShape;
+    /** A planet of rooms and corridors instead of open ground. */
+    rooms?: RoomPlan;
   };
   light: {
     sun: string; sunIntensity: number;
@@ -50,6 +53,28 @@ export const THEMES: Record<PlanetId, Theme> = {
     ],
     ambient: { color: '#b8ff9a', color2: '#5affd8', count: 1300, size: 0.11, rise: 0.25, wind: 0.5, wobble: 0.6, additive: true, twinkle: 0.7 },
     dust: '#5f7a55',
+  },
+  ruinara: {
+    layout: {
+      areaPerProp: 290, propWeights: [3, 1.5, 1.7, 1.7, 2.4, 0, 0, 0], scale: [0.85, 1.3], pools: [6, 8], poolRadius: [1.8, 2.8], poolShape: [0.1, 0.07, 0.04],
+      rooms: { count: 34, squares: 4, hall: 6, door: 5, walls: [5, 5, 6], pillar: 7 },
+    },
+    light: { sun: '#ffd08a', sunIntensity: 3.3, sky: '#9ad8c0', ground: '#3a2c1a', hemiIntensity: 1.15, rim: '#ffc45a', rimIntensity: 1.2 },
+    fog: { color: '#5a5a30', strength: 0.7 },
+    sky: { deep: '#0c0c14', nebulaA: '#4a3a1c', nebulaB: '#1a5a54', atmosphere: '#ffd27a', atmosphereHeight: 2.5, aurora: 0 },
+    moons: [
+      { color: '#e8b070', dark: '#4a2420', size: 50 }, { color: '#6ad0b0', dark: '#143a3a', size: 18, ring: '#f0e0a8' },
+      { color: '#c89ae0', dark: '#3a1f50', size: 22 }, { color: '#f0e8c8', dark: '#5a5038', size: 10 },
+      { color: '#8ab0d8', dark: '#1c2c50', size: 28 }, { color: '#d87a5a', dark: '#4a1c1c', size: 13 },
+    ],
+    glow: { vein: '#2ee6c0', poolDeep: '#4a2c0a', poolMid: '#b07a28', poolHot: '#ffe29a', scorch: '#2a2010' },
+    clutter: [
+      { kind: 'tuft', count: 9500, colors: ['#6f9a3a', '#8aa83e', '#4f8a44', '#a8a84a'], scale: [0.5, 1.15], clump: 0.9 },
+      { kind: 'slab', count: 1500, colors: ['#8a8672', '#6c6a5a', '#a8a286'], scale: [0.4, 1.1], clump: 0.7 },
+      { kind: 'pebble', count: 700, colors: ['#8a8672', '#5c5a4c', '#9c967c'], scale: [0.5, 1.3], clump: 0.5 },
+    ],
+    ambient: { color: '#ffe08a', color2: '#8affd0', count: 1200, size: 0.1, rise: 0.3, wind: 0.5, wobble: 0.7, additive: true, twinkle: 0.8 },
+    dust: '#8a8260',
   },
   cindral: {
     layout: { areaPerProp: 98, propWeights: [3.2, 1.6, 1.5, 2.6], scale: [0.85, 1.55], pools: [8, 10], poolRadius: [2, 3.5], poolShape: [0.16, 0.09, 0.05] },

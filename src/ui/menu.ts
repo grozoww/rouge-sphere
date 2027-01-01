@@ -1,11 +1,11 @@
 import { Vector3 } from 'three';
 import { PLANETS, PLANET_ORDER, seasonalPlanets } from '../core/planets';
 import type { PlanetId } from '../core/types';
+import { num, t } from '../i18n';
 import { planetDisc, wordmark } from './art';
 import { button, classSink, h, textSink, type Screen, type Shell } from './dom';
 import { icon } from './icons';
 import { goLandscape } from './fullscreen';
-import { ENEMY_NAME } from './names';
 
 const ORBIT = 2.65, ORBIT_TALL = 3.3, TILT = 0.42, TURN = 0.05;
 
@@ -27,25 +27,25 @@ export function createMenu(shell: Shell, setAccent: (id: PlanetId) => void): Men
     const status = h('span', 'pick-status');
     const b = button(`planet-${id}`, [
       h('span', 'pick-disc', planetDisc(id), icon('lock', 'pick-lock')),
-      h('span', 'pick-text', h('strong', '', PLANETS[id].name), status),
+      h('span', 'pick-text', h('strong', '', () => t.planets[id].name), status),
     ], () => select(id), { cls: `pick cut ${PLANETS[id].holiday ? 'holiday' : ''}` });
     b.style.setProperty('--p', PLANETS[id].color);
     return { id, b, setStatus: textSink(status) };
   });
   const tagline = h('h2', 'menu-tagline'), about = h('p', 'menu-about'), facts = h('p', 'menu-facts');
-  const play = button('play', 'Play', () => {
+  const play = button('play', '', () => {
     if (!ctx.game.unlocked.includes(selected)) return;
     if (ctx.input.mode === 'touch') void goLandscape();
     ctx.game.startRun(selected);
   }, { cls: 'primary cut big', autofocus: true });
-  const coop = button('coop', 'Co-op', () => { if (ctx.game.unlocked.includes(selected)) shell.open('coop'); }, { cls: 'cut' });
+  const coop = button('coop', () => t.ui.coop, () => { if (ctx.game.unlocked.includes(selected)) shell.open('coop'); }, { cls: 'cut' });
   const el = h('section', 'screen menu',
     h('h1', 'menu-title', wordmark()),
-    h('div', 'picks', ...tabs.map((t) => t.b)),
+    h('div', 'picks', ...tabs.map(({ b }) => b)),
     h('div', 'menu-planet', tagline, about, facts),
     h('div', 'menu-actions', play, coop,
-      button('settings', 'Settings', () => shell.open('settings'), { cls: 'cut' }),
-      button('controls', 'Controls', () => shell.open('controls'), { cls: 'cut' })),
+      button('settings', () => t.ui.settings, () => shell.open('settings'), { cls: 'cut' }),
+      button('controls', () => t.ui.controls, () => shell.open('controls'), { cls: 'cut' })),
   );
   const setPlay = textSink(play), setLocked = classSink(el, 'is-locked');
 
@@ -58,16 +58,16 @@ export function createMenu(shell: Shell, setAccent: (id: PlanetId) => void): Men
     const { unlocked } = ctx.game, d = PLANETS[selected], open = unlocked.includes(selected);
     unlockedShown = unlocked.length;
     setAccent(selected);
-    for (const t of tabs) {
-      const free = unlocked.includes(t.id), before = PLANET_ORDER[PLANET_ORDER.indexOf(t.id) - 1];
-      t.b.classList.toggle('locked', !free);
-      t.b.setAttribute('aria-pressed', String(t.id === selected));
-      t.setStatus(PLANETS[t.id].holiday ? 'Until March 1' : free || !before ? `${PLANETS[t.id].waves} waves` : `Clear ${PLANETS[before].name}`);
+    for (const { id, b, setStatus } of tabs) {
+      const free = unlocked.includes(id), before = PLANET_ORDER[PLANET_ORDER.indexOf(id) - 1];
+      b.classList.toggle('locked', !free);
+      b.setAttribute('aria-pressed', String(id === selected));
+      setStatus(PLANETS[id].holiday ? t.menu.holidayUntil : free || !before ? t.menu.waves(PLANETS[id].waves) : t.menu.clearFirst(before));
     }
-    tagline.textContent = d.tagline;
-    about.textContent = d.description;
-    facts.textContent = `Boss: ${ENEMY_NAME[d.boss]}. Enemy strength ×${d.difficulty}.`;
-    setPlay(open ? 'Play' : 'Locked');
+    tagline.textContent = t.planets[selected].tagline;
+    about.textContent = t.planets[selected].about;
+    facts.textContent = t.menu.facts(d.boss, num(d.difficulty));
+    setPlay(open ? t.menu.play : t.menu.locked);
     setLocked(!open);
     play.disabled = coop.disabled = !open;
   }

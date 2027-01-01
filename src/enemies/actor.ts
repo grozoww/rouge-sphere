@@ -4,7 +4,7 @@ import type { EnemyDef } from './data';
 
 /** Internal, mutable side of `Enemy`. Tangent vectors are kept on the actor's tangent plane by the simulation. */
 export interface Actor extends Enemy {
-  radius: number; maxHp: number; alive: boolean; elite: boolean; targetable: boolean;
+  radius: number; maxHp: number; alive: boolean; elite: boolean; targetable: boolean; poor: boolean;
   readonly def: EnemyDef;
   /** Damage and size multipliers (planet, wave, elite). */
   power: number;
@@ -20,6 +20,11 @@ export interface Actor extends Enemy {
   /** The player it hunts. `toPlayer` and `dist` belong to them. */
   prey: PlayerSystem;
   readonly toPlayer: Vector3;
+  /** False while a wall is between it and its prey. Then `toPlayer` is the way around it, and `dist` so long that it only walks. */
+  seen: boolean;
+  /** Where it walks to around the wall, and seconds until it looks again. */
+  readonly way: Vector3;
+  wayT: number;
   dist: number;
   /** Seat of the player who hit it last, for kills by burning and poison. */
   by: number | undefined;
@@ -69,8 +74,8 @@ export interface Actor extends Enemy {
 
 export function makeActor(id: number, type: EnemyId, def: EnemyDef, boss: boolean, elite: boolean, seed: number, prey: PlayerSystem): Actor {
   return {
-    id, type, def, boss, elite, seed, pos: new Vector3(), radius: def.radius, hp: 1, maxHp: 1, alive: true, targetable: true, power: 1, size: 1,
-    fwd: new Vector3(0, 0, 1), vel: new Vector3(), knock: new Vector3(), dir: new Vector3(), target: new Vector3(), from: new Vector3(), prey, toPlayer: new Vector3(), dist: 0, by: undefined,
+    id, type, def, boss, elite, seed, pos: new Vector3(), radius: def.radius, hp: 1, maxHp: 1, alive: true, targetable: true, poor: false, power: 1, size: 1,
+    fwd: new Vector3(0, 0, 1), vel: new Vector3(), knock: new Vector3(), dir: new Vector3(), target: new Vector3(), from: new Vector3(), prey, toPlayer: new Vector3(), seen: true, way: new Vector3(), wayT: 0, dist: 0, by: undefined,
     state: 'chase', t: 0, cd: 0, cd2: 0, n: 0, side: seed < 0.5 ? -1 : 1, hits: 0, blockedByWall: false, phase: 1, lastAttack: '', owner: null, children: 0,
     avoid: 0, avoidT: seed * 0.12, stuck: 0,
     burnT: 0, burnDps: 0, poisonT: 0, poisonDps: 0, poisonStacks: 0, slowT: 0, chill: 0, frozenT: 0, freezeImmuneT: 0, shockT: 0, dotT: 0,

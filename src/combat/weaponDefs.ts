@@ -37,55 +37,55 @@ export interface WeaponKit {
 }
 
 export const ARC = { jumps: 3, jumpRange: 6, jumpKeep: 0.85, statusChance: 0.2 } as const;
-const ROCKET_RADIUS = 2.8, GIFT_RADIUS = 3.1, ICICLE_PIERCE = 2, SNOW_CHILL = 0.35;
+export const ROCKET_RADIUS = 2.8, GIFT_RADIUS = 3.1, ICICLE_PIERCE = 2, SNOW_CHILL = 0.35;
 
 export const WEAPON_DEFS: Record<WeaponId, WeaponDef> = {
   blaster: {
-    id: 'blaster', name: 'Star Blaster', description: 'Reliable plasma bolts. Accurate, steady, never lets you down.',
+    id: 'blaster',
     damage: 9, fireRate: 5, projectiles: 1, spread: 0.03, speed: 38, range: 26, color: '#4fe3ff',
   },
   scatter: {
-    id: 'scatter', name: 'Scatter Maw', description: 'A wide blast of pellets that shoves the swarm back. Deadly up close.',
+    id: 'scatter',
     damage: 6.5, fireRate: 1.6, projectiles: 8, spread: 0.83, speed: 34, range: 11, color: '#ffb03b',
   },
   pulse: {
-    id: 'pulse', name: 'Pulse Needler', description: 'A stream of tiny bolts. Very fast, a little wild.',
+    id: 'pulse',
     damage: 3.6, fireRate: 14, projectiles: 1, spread: 0.16, speed: 42, range: 20, color: '#7dff6b',
   },
   rail: {
-    id: 'rail', name: 'Rail Lance', description: 'Slow and heavy. The beam is instant and passes through every enemy in line.',
+    id: 'rail',
     damage: 50, fireRate: 0.95, projectiles: 1, spread: 0, speed: 200, range: 34, color: '#ff5df0',
   },
   arc: {
-    id: 'arc', name: 'Arc Coil', description: `Lightning finds a target by itself, then jumps to ${ARC.jumps} more, over any cover. ${ARC.statusChance * 100}% chance to shock.`,
+    id: 'arc',
     damage: 8.5, fireRate: 3.5, projectiles: 1, spread: 0.9, speed: 200, range: 13, color: '#8f8cff', status: 'shock',
   },
   launcher: {
-    id: 'launcher', name: 'Boom Tube', description: `Rockets that blow up in a ${ROCKET_RADIUS} m circle, on impact or at the end of the flight.`,
+    id: 'launcher',
     damage: 25, fireRate: 1.25, projectiles: 1, spread: 0.02, speed: 21, range: 22, color: '#ff6a3d',
   },
   flamer: {
-    id: 'flamer', name: 'Dragon Spit', description: 'A short cone of fire that goes through everything and sets it alight.',
+    id: 'flamer',
     damage: 2.1, fireRate: 20, projectiles: 1, spread: 0.42, speed: 15, range: 7, color: '#ff8a2a', status: 'burn',
   },
   disc: {
-    id: 'disc', name: 'Boomer Disc', description: 'Cuts through enemies on the way out and again on the way back to you.',
+    id: 'disc',
     damage: 15, fireRate: 1.5, projectiles: 1, spread: 0, speed: 24, range: 12, color: '#ffe14d',
   },
   snowball: {
-    id: 'snowball', name: 'Snowball Popper', description: `Packs and fires snowballs. ${SNOW_CHILL * 100}% of them chill: a cold enemy is slow, and one that is hit often enough freezes solid.`,
+    id: 'snowball',
     damage: 10, fireRate: 4.6, projectiles: 1, spread: 0.05, speed: 32, range: 24, color: '#9fe4ff', status: 'freeze',
   },
   icicle: {
-    id: 'icicle', name: 'Icicle Bow', description: `Long, sharp and fast. Every icicle goes through ${ICICLE_PIERCE} enemies and stops in the next.`,
+    id: 'icicle',
     damage: 24, fireRate: 2.1, projectiles: 1, spread: 0.01, speed: 46, range: 30, color: '#5fd0ff',
   },
   cane: {
-    id: 'cane', name: 'Candy Cane', description: 'Two hooked canes spin out in a fork, cut through the crowd and come back to you.',
+    id: 'cane',
     damage: 11, fireRate: 1.45, projectiles: 2, spread: 0.3, speed: 22, range: 11, color: '#ff5a6a',
   },
   gift: {
-    id: 'gift', name: 'Present Mortar', description: `Lobs a present over every obstacle. It lands on the target and blows up in a ${GIFT_RADIUS} m circle.`,
+    id: 'gift',
     damage: 34, fireRate: 1.1, projectiles: 1, spread: 0.04, speed: 17, range: 18, color: '#ffc23a',
   },
 };

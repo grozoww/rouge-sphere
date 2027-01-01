@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Rng } from '../core/rng';
 import { anyTangent, orient, randomAround, randomOnSphere, rotateTangent, surfaceDistance } from '../core/sphere';
 import type { Settings } from '../core/settings';
+import type { ObstacleGrid } from './collision';
 import { Culled, type Body } from './cull';
 import { inPool, poolDistance, type Layout } from './layout';
 import type { ClutterKind, Theme } from './themes';
@@ -68,7 +69,7 @@ export class Clutter {
   readonly fields: Culled[] = [];
   private full: number[] = [];
 
-  constructor(theme: Theme, layout: Layout, radius: number, seed: number, uTime: IUniform<number>) {
+  constructor(theme: Theme, layout: Layout, grid: ObstacleGrid, radius: number, seed: number, uTime: IUniform<number>) {
     const rng = new Rng(seed), m = new Matrix4(), q = new Quaternion(), tilt = new Quaternion(), e = new Euler(), scale = new Vector3(), pos = new Vector3(), color = new Color();
     for (const def of theme.clutter) {
       const clumps = Array.from({ length: Math.max(8, Math.round(def.count / 16)) }, () => randomOnSphere(rng, radius));
@@ -98,7 +99,7 @@ export class Clutter {
         const k = rng.range(def.scale[0], def.scale[1]);
         // nothing hangs over the edge of a pool
         if (inPool(layout.pools, layout.shape, pos, radius) || layout.pools.some((p) => p.dir.dot(pos) > radius * (p.cosReach - 0.02) && poolDistance(p, layout.shape, pos, radius) < Math.max(0.35, reach * k))) continue;
-        if (layout.obstacles.some((o) => surfaceDistance(o.pos, pos, radius) < o.radius * 0.8)) continue;
+        if (grid.around(pos).some((o) => surfaceDistance(o.pos, pos, radius) < o.radius * 0.8)) continue;
         orient(pos, rotateTangent(anyTangent(pos), pos, rng.range(0, Math.PI * 2)), q).multiply(tilt.setFromEuler(e.set(rng.range(-0.12, 0.12), 0, rng.range(-0.12, 0.12))));
         mesh.setMatrixAt(n, m.compose(pos, q, scale.set(k, k * rng.range(0.8, 1.25), k)));
         mesh.setColorAt(n, color.set(rng.pick(def.colors)).multiplyScalar(rng.range(0.8, 1.15)));

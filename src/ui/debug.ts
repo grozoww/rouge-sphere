@@ -1,9 +1,9 @@
 import GUI from 'lil-gui';
 import { PLANETS } from '../core/planets';
-import { BOSS_IDS, ENEMY_IDS, GEAR_SLOTS, PLANET_IDS, RARITIES, WEAPON_IDS, type Ctx, type EnemyId, type GameState, type GearSlot, type PlanetId, type Rarity, type WeaponId } from '../core/types';
+import { BOSS_IDS, ENEMY_IDS, GEAR_SLOTS, PLANET_IDS, RARITIES, UPGRADE_IDS, WEAPON_IDS, type Ctx, type EnemyId, type GameState, type GearSlot, type PlanetId, type Rarity, type UpgradeId, type WeaponId } from '../core/types';
+import { t } from '../i18n';
 import { h } from './dom';
 import { hint } from './hints';
-import { ENEMY_NAME, RARITY_NAME, SLOT_NAME } from './names';
 
 /** Parts of core/game.ts that are private on purpose. Only the debug panel jumps around like this. */
 interface GameInternals { setState(to: GameState): void; enter(planet: PlanetId): void; clearTimer: number }
@@ -55,7 +55,7 @@ export function createDebug(ctx: Ctx) {
       jump: () => {
         inRun();
         flow.clearTimer = -1;
-        for (const s of [ctx.projectiles, ctx.enemies, ctx.waves]) s.reset?.();
+        for (const s of [ctx.projectiles, ctx.enemies, ctx.waves, ctx.objectives]) s.reset?.();
         if (ctx.game.state !== 'playing') flow.setState('playing');
         ctx.waves.start(Math.min(o.wave, ctx.world.planet.waves));
       },
@@ -79,7 +79,7 @@ export function createDebug(ctx: Ctx) {
       // items
       weapon: 'scatter' as WeaponId, rarity: 'rare' as Rarity,
       giveWeapon: () => { inRun(); each((c) => c.weapons.give(o.weapon, o.rarity)); },
-      upgrade: ctx.loot.upgradeDefs[0]?.id ?? '', stacks: 1,
+      upgrade: UPGRADE_IDS[0] as UpgradeId, stacks: 1,
       giveUpgrade: () => { inRun(); for (let i = 0; i < o.stacks; i++) each((c) => c.loot.giveUpgrade(o.upgrade)); },
       slot: 'any' as GearSlot | 'any', gearRarity: 'any' as Rarity | 'any',
       rollGear: () => {
@@ -103,7 +103,7 @@ export function createDebug(ctx: Ctx) {
     cheats.add(o, 'hurt').name('Hurt player from the right');
 
     const foes = gui.addFolder('Enemies');
-    foes.add(o, 'enemy', flip<EnemyId>([...ENEMY_IDS, ...BOSS_IDS], (id) => ENEMY_NAME[id])).name('Type');
+    foes.add(o, 'enemy', flip<EnemyId>([...ENEMY_IDS, ...BOSS_IDS], (id) => t.enemy[id])).name('Type');
     foes.add(o, 'count', 1, 60, 1).name('Count');
     foes.add(o, 'elite').name('Elite');
     foes.add(o, 'spawn').name('Spawn');
@@ -113,7 +113,7 @@ export function createDebug(ctx: Ctx) {
     run.add(o, 'skipWave').name('Skip wave');
     run.add(o, 'wave', 1, Math.max(...PLANET_IDS.map((p) => PLANETS[p].waves)), 1).name('Wave');
     run.add(o, 'jump').name('Jump to wave');
-    run.add(o, 'planet', flip(PLANET_IDS, (id) => PLANETS[id].name)).name('Planet');
+    run.add(o, 'planet', flip(PLANET_IDS, (id) => t.planets[id].name)).name('Planet');
     run.add(o, 'fresh').name('Start a new run there');
     run.add(o, 'travel').name('Go there, keep the build');
     run.add(o, 'unlock').name('Unlock all planets');
@@ -121,16 +121,14 @@ export function createDebug(ctx: Ctx) {
     run.add(o, 'goState').name('Enter this state');
 
     const items = gui.addFolder('Items');
-    items.add(o, 'weapon', flip(WEAPON_IDS, (id) => ctx.weapons.defs[id].name)).name('Weapon');
-    items.add(o, 'rarity', flip(RARITIES, (r) => RARITY_NAME[r])).name('Rarity');
+    items.add(o, 'weapon', flip(WEAPON_IDS, (id) => t.weapons[id].name)).name('Weapon');
+    items.add(o, 'rarity', flip(RARITIES, (r) => t.rarity[r])).name('Rarity');
     items.add(o, 'giveWeapon').name('Give weapon');
-    if (ctx.loot.upgradeDefs.length) {
-      items.add(o, 'upgrade', Object.fromEntries(ctx.loot.upgradeDefs.map((u) => [u.name, u.id]))).name('Upgrade');
-      items.add(o, 'stacks', 1, 10, 1).name('Stacks');
-      items.add(o, 'giveUpgrade').name('Give upgrade');
-    }
-    items.add(o, 'slot', { Any: 'any', ...flip(GEAR_SLOTS, (s) => SLOT_NAME[s]) }).name('Gear slot');
-    items.add(o, 'gearRarity', { Any: 'any', ...flip(RARITIES, (r) => RARITY_NAME[r]) }).name('Gear rarity');
+    items.add(o, 'upgrade', flip(UPGRADE_IDS, (id) => t.upgrades[id].name)).name('Upgrade');
+    items.add(o, 'stacks', 1, 10, 1).name('Stacks');
+    items.add(o, 'giveUpgrade').name('Give upgrade');
+    items.add(o, 'slot', { Any: 'any', ...flip(GEAR_SLOTS, (s) => t.slot[s]) }).name('Gear slot');
+    items.add(o, 'gearRarity', { Any: 'any', ...flip(RARITIES, (r) => t.rarity[r]) }).name('Gear rarity');
     items.add(o, 'rollGear').name('Roll gear');
     items.add(o, 'scrap', 10, 1000, 10).name('Scrap');
     items.add(o, 'addScrap').name('Add scrap');

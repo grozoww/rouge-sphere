@@ -1,43 +1,44 @@
 import type { InputMode } from '../core/input';
+import { t } from '../i18n';
 import { button, h, type Screen, type Shell } from './dom';
 import { keycap, padGlyph, type Glyph } from './hints';
 import { icon, type IconId } from './icons';
 
-const named = (id: IconId, label: string) => h('span', 'mouse-key', icon(id), label);
+const withIcon = (id: IconId, label: string) => h('span', 'mouse-key', icon(id), label);
 const pads = (...ids: Glyph[]) => ids.map(padGlyph);
 
-const SETS: Record<InputMode, { title: string; note: string; rows: () => [string, HTMLElement[]][] }> = {
-  mouse: { title: 'Keyboard', note: 'Menus also work with arrow keys and Enter.', rows: () => [
-    ['Move', [h('span', 'wasd', keycap('W'), keycap('A'), keycap('S'), keycap('D'))]],
-    ['Aim', [named('mouse', 'Move')]],
-    ['Fire', [named('mouse', 'Hold left')]],
-    ['Dash through danger', [keycap('Space')]],
-    ['Switch weapon', [keycap('1'), keycap('2'), keycap('3'), named('mouse', 'Wheel')]],
-    ['Gear and stats', [keycap('Tab')]],
-    ['Pause', [keycap('Esc')]],
-    ['Fullscreen', [keycap('F')]],
-    ['Debug panel', [keycap('`')]],
+const SETS: Record<InputMode, { title: () => string; note: () => string; rows: () => [string, HTMLElement[]][] }> = {
+  mouse: { title: () => t.controls.mouse, note: () => t.controls.mouseNote, rows: () => [
+    [t.controls.move, [h('span', 'wasd', keycap('W'), keycap('A'), keycap('S'), keycap('D'))]],
+    [t.controls.aim, [withIcon('mouse', t.controls.mouseMove)]],
+    [t.controls.fire, [withIcon('mouse', t.controls.holdLeft)]],
+    [t.controls.dash, [keycap('Space')]],
+    [t.controls.switchGun, [keycap('1'), keycap('2'), keycap('3'), withIcon('mouse', t.controls.wheel)]],
+    [t.controls.gear, [keycap('Tab')]],
+    [t.ui.pause, [keycap('Esc')]],
+    [t.ui.fullscreen, [keycap('F')]],
+    [t.controls.debug, [keycap('`')]],
   ] },
-  gamepad: { title: 'Gamepad', note: 'Any Xbox style pad. Press a button to wake it up.', rows: () => [
-    ['Move', pads('L')],
-    ['Aim', pads('R')],
-    ['Fire', pads('RT')],
-    ['Dash through danger', pads('A', 'LT')],
-    ['Next or previous weapon', pads('LB', 'RB')],
-    ['Pick a weapon', pads('LEFT', 'UP', 'RIGHT')],
-    ['Gear and stats', pads('Y', 'VIEW')],
-    ['Pause', pads('MENU')],
-    ['Select and back in menus', pads('A', 'B')],
-    ['Reroll cards, scrap gear', pads('X')],
+  gamepad: { title: () => t.controls.gamepad, note: () => t.controls.gamepadNote, rows: () => [
+    [t.controls.move, pads('L')],
+    [t.controls.aim, pads('R')],
+    [t.controls.fire, pads('RT')],
+    [t.controls.dash, pads('A', 'LT')],
+    [t.controls.nextGun, pads('LB', 'RB')],
+    [t.controls.pickGun, pads('LEFT', 'UP', 'RIGHT')],
+    [t.controls.gear, pads('Y', 'VIEW')],
+    [t.ui.pause, pads('MENU')],
+    [t.controls.menus, pads('A', 'B')],
+    [t.controls.reroll, pads('X')],
   ] },
-  touch: { title: 'Touch', note: 'The sticks appear where your thumbs land.', rows: () => [
-    ['Move', [named('move', 'Left thumb')]],
-    ['Aim and fire', [named('crit', 'Right thumb')]],
-    ['Aim at the nearest enemy', [named('thumb', 'Right thumb off')]],
-    ['Dash through danger', [named('dash', 'Big button')]],
-    ['Switch weapon', [named('thumb', 'Tap a weapon')]],
-    ['Gear and stats', [named('suit', 'Top right')]],
-    ['Pause', [named('pause', 'Top right')]],
+  touch: { title: () => t.controls.touch, note: () => t.controls.touchNote, rows: () => [
+    [t.controls.move, [withIcon('move', t.controls.leftThumb)]],
+    [t.controls.aimFire, [withIcon('crit', t.controls.rightThumb)]],
+    [t.controls.nearest, [withIcon('thumb', t.controls.thumbOff)]],
+    [t.controls.dash, [withIcon('dash', t.controls.bigButton)]],
+    [t.controls.switchGun, [withIcon('thumb', t.controls.tapGun)]],
+    [t.controls.gear, [withIcon('suit', t.controls.topRight)]],
+    [t.ui.pause, [withIcon('pause', t.controls.topRight)]],
   ] },
 };
 
@@ -49,13 +50,13 @@ export function createControls(shell: Shell): Screen {
     for (const t of tabs) t.b.setAttribute('aria-pressed', String(t.id === id));
     list.replaceChildren(...SETS[id].rows().map(([text, keys]) => h('div', 'ctl-row', h('dt', 'ctl-keys', ...keys), h('dd', '', text))));
     list.scrollTop = 0;
-    note.textContent = SETS[id].note;
+    note.textContent = SETS[id].note();
   }
   const el = h('section', 'screen centered', h('div', 'panel cut controls',
-    h('header', 'panel-head', h('h1', '', 'Controls')),
+    h('header', 'panel-head', h('h1', '', () => t.ui.controls)),
     h('div', 'segments ctl-tabs', ...tabs.map((t) => t.b)),
     list,
-    h('footer', 'panel-foot', note, button('back', 'Done', () => shell.back(), { cls: 'primary cut', key: 'Esc', autofocus: true })),
+    h('footer', 'panel-foot', note, button('back', () => t.ui.done, () => shell.back(), { cls: 'primary cut', key: 'Esc', autofocus: true })),
   ));
   return { el, show: () => pick(ctx.input.mode) };
 }

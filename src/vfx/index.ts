@@ -2,6 +2,7 @@ import { Color, Group, Vector3 } from 'three';
 import type { Settings } from '../core/settings';
 import { quake } from '../core/coop';
 import type { Ctx, VfxSystem } from '../core/types';
+import { BEACONS, GOAL_COLOR, OFFERS } from '../objectives/data';
 import { THEMES } from '../world/themes';
 import { Ambient } from './ambient';
 import { Beams } from './beams';
@@ -173,6 +174,20 @@ export function createVfx(ctx: Ctx): VfxSystem {
     decals.add(Decal.Ring, pos, 1.8, 0.3, parse('#8feaff'));
     spray(Kind.Smoke, raised(pos, 0.2), 6, { color: parse(THEMES[ctx.world.planet.id].dust), speed: 3, size: 0.4, life: 0.6, grow: 2, drag: 3, lift: 0.1 });
   });
+  const celebrate = (pos: Vector3, tint: string, size: number) => {
+    const color = parse(tint);
+    decals.add(Decal.Ring, pos, size, 0.6, color);
+    flash(Kind.Flash, raised(pos, 1), color, 3, 0.18);
+    spray(Kind.Glow, raised(pos, 0.6), 30, { color, speed: 6, size: 0.24, life: 0.8, gravity: -3, drag: 2 });
+  };
+  e.on('goal:step', ({ goal, pos, lost }) => {
+    if (!lost) celebrate(pos, GOAL_COLOR[goal], goal === 'beacons' ? BEACONS.wave.radius : 4.5);
+    else if (goal === 'signs') celebrate(pos, '#ff3b3b', 6);
+  });
+  e.on('sign:flash', ({ pos }) => decals.add(Decal.Ring, pos, 2.6, 0.5, parse(GOAL_COLOR.signs)));
+  e.on('plate:down', ({ pos }) => decals.add(Decal.Ring, pos, 2.6, 0.4, parse(GOAL_COLOR.plates)));
+  e.on('goal:done', ({ goal, pos }) => celebrate(pos, GOAL_COLOR[goal], 16));
+  e.on('altar:used', ({ altar, pos }) => celebrate(pos, OFFERS[altar].color, 7));
   e.on('pickup', ({ kind, seat, shared }) => {
     if (shared) return;
     const { pos } = who(seat).player;

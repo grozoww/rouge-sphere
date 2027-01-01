@@ -8,4 +8,5 @@ export const GORE: Record<EnemyId, readonly [string, string]> = {
   boss_hive: ['#a0e020', '#fff07a'], boss_magma: ['#ff4a10', '#ffe08a'], boss_frost: ['#4ab8ff', '#e8fcff'],
   goblin: ['#8a4a2a', '#ffb060'], snowman: ['#dfe9ff', '#ff8a3a'], present: ['#e02838', '#ffd24a'], yulecat: ['#3a3450', '#ffd24a'],
   wraith: ['#8a70e8', '#e0d4ff'], krampus: ['#a01824', '#ff7a4a'], icegolem: ['#6ab4ff', '#f0fbff'], boss_humbug: ['#8a3cc8', '#ffd24a'],
+  mask: ['#b8742c', '#5affc8'], sentinel: ['#8a8672', '#35ffd0'], totem: ['#2f8a78', '#ffb45a'], boss_titan: ['#8a8672', '#ff9a4a'],
 };

@@ -114,7 +114,7 @@ export function createProjectiles(ctx: Ctx): ProjectileSystem {
   function wallAt(p: Shot): number {
     const r = Math.min(p.radius, 0.15);
     let best = Infinity;
-    for (const ob of ctx.world.obstacles) {
+    for (const ob of ctx.world.around(p.pos)) {
       const reach = ob.radius + r;
       if (Math.abs(ob.pos.x - p.pos.x) > reach + 3 || segmentDistSq(p.prev, p.pos, ob.pos) > reach * reach) continue;
       best = Math.min(best, closestT);

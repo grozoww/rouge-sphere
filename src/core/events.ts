@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import type { Enemy, GameState, GearItem, PlanetId, WeaponInstance } from './types';
+import type { AltarKind, Enemy, GameState, GearItem, GoalKind, PlanetId, WeaponInstance } from './types';
 
 /** Events of one player. `seat` is their index; the seat's own bus fills it in. */
 interface Own { seat?: number }
@@ -27,6 +27,18 @@ export interface GameEvents {
   'loadout': Own;
   /** Santa is on his way. `first`: for the first time in this run. */
   'santa': { first: boolean };
+  /** Dash button with a cell or a stone in the hands. */
+  'player:throw': Own;
+  'goal:start': { goal: GoalKind };
+  /** One part is finished: a beacon is lit, a cell is delivered, a stone lies on its plate. `lost`: the ship loses a chest, or a wrong sign. */
+  'goal:step': { goal: GoalKind; pos: THREE.Vector3; lost?: boolean };
+  'goal:done': { goal: GoalKind; pos: THREE.Vector3 };
+  'cargo:taken': { pos: THREE.Vector3 };
+  /** It shows its place in the order, or was stepped on. `note`: number of the sign. */
+  'sign:flash': { pos: THREE.Vector3; note: number };
+  /** Somebody stepped on a plate. */
+  'plate:down': { pos: THREE.Vector3 };
+  'altar:used': { altar: AltarKind; pos: THREE.Vector3 };
   'settings': {};
 }
 type Fn<K extends keyof GameEvents> = (e: GameEvents[K]) => void;
@@ -46,7 +58,7 @@ export class EventBus {
 }
 
 const OWN: ReadonlySet<keyof GameEvents> = new Set([
-  'player:hit', 'player:healed', 'player:died', 'player:revived', 'player:dash', 'weapon:fired', 'weapon:changed', 'pickup', 'gear:found', 'loadout',
+  'player:hit', 'player:healed', 'player:died', 'player:revived', 'player:dash', 'player:throw', 'weapon:fired', 'weapon:changed', 'pickup', 'gear:found', 'loadout',
 ]);
 
 /** The shared bus as one player hears it: everything about the world, but only their own player events. */

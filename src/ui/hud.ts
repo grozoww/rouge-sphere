@@ -1,20 +1,24 @@
 import { Vector3 } from 'three';
 import { SEAT_COLORS } from '../core/seats';
 import { directionTo, surfaceDistance } from '../core/sphere';
-import type { Ctx, Enemy, GearItem, Seat, WeaponInstance } from '../core/types';
+import { gearName } from '../combat';
+import type { GoalKind, Ctx, Enemy, GearItem, MapMark, Seat, WeaponInstance } from '../core/types';
+import { lang, num, t } from '../i18n';
+import { GOAL_COLOR, OFFERS } from '../objectives/data';
 import { classSink, fillSink, h, svg, textSink } from './dom';
 import { formatBig } from './format';
 import { hint } from './hints';
-import { gearIcon, icon, weaponIcon } from './icons';
-import { ENEMY_NAME, RARITY_NAME, SLOT_NAME } from './names';
+import { gearIcon, icon, weaponIcon, type IconId } from './icons';
 import { DamageNumbers } from './numbers';
-import { NO_PAD, Pane, playerTag } from './pane';
+import { noPad, Pane, playerTag } from './pane';
 import { behindPlanet, edgePoint } from './project';
 import { createTouchControls, onTouchDown } from './touch';
 
-const FEW = 5, MARKS = 8, LOW_HP = 0.3, TOAST_LIFE = 3.6, MAX_TOASTS = 3;
+const GOAL_ICON: Record<GoalKind, IconId> = { beacons: 'beacon', cells: 'cell', signs: 'sign', plates: 'plate', ship: 'chest' };
+const FEW = 5, MARKS = 8, PLACES = 4, /** Metres from which an altar says what it wants. */ OFFER_RANGE = 9, LOW_HP = 0.3, TOAST_LIFE = 3.6, MAX_TOASTS = 3;
 
-const EDGE = { x: 48, top: 48, bottom: 56 }, EDGE_PLATES = { x: 48, top: 150, bottom: 170 }, EDGE_COMPACT = { x: 40, top: 76, bottom: 108 }, EDGE_PANE = { x: 40, top: 70, bottom: 96 };
+const EDGE = { x: 48, top: 48, bottom: 56 }, EDGE_PLATES = { x: 48, top: 150, bottom: 170 }, EDGE_COMPACT = { x: 40, top: 112, bottom: 108 }, EDGE_TALL = { x: 40, top: 160, bottom: 108 }, EDGE_PANE = { x: 40, top: 70, bottom: 96 },
+  /** Goal arrows in a shared picture stay further in than the ones to teammates. */ EDGE_PANE_GOAL = { x: 88, top: 118, bottom: 138 };
 
 export interface Hud {
   readonly el: HTMLElement;
@@ -46,21 +50,22 @@ function createPart(seat: Seat, touchable: boolean) {
     const art = h('span', 'gun-art'), level = h('span', 'gun-level');
     const el = h('div', 'plate cut gun-slot', hint(String(i + 1)), art, level);
     onTouchDown(el, () => { if (ctx.weapons.slots[i]) ctx.input.press(`Digit${i + 1}`); });
-    let seen: WeaponInstance | null | undefined, seenLevel = -1, seenRarity = '';
+    let seen: WeaponInstance | null | undefined, seenLevel = -1, seenRarity = '', seenLang = lang;
     const setActive = classSink(el, 'active'), setEmpty = classSink(el, 'empty');
     return { el, sync() {
       const w = ctx.weapons.slots[i] ?? null;
       setActive(!!w && ctx.weapons.active === i);
       setEmpty(!w);
-      if (w === seen && (!w || (w.level === seenLevel && w.rarity === seenRarity))) return;
-      const isNew = seen !== undefined && !!w;
+      if (w === seen && (!w || (w.level === seenLevel && w.rarity === seenRarity && lang === seenLang))) return;
+      const isNew = seen !== undefined && !!w && lang === seenLang;
       seen = w;
       art.replaceChildren(...(w ? [weaponIcon(w.def.id)] : []));
       if (seenRarity) el.classList.remove(`r-${seenRarity}`);
       if (w) el.classList.add(`r-${w.rarity}`);
-      level.textContent = w ? `Lv ${w.level}` : '';
+      level.textContent = w ? t.ui.level(w.level) : '';
       seenLevel = w?.level ?? -1;
       seenRarity = w?.rarity ?? '';
+      seenLang = lang;
       if (isNew) replay(el, 'changed');
     } };
   });
@@ -75,7 +80,7 @@ function createPart(seat: Seat, touchable: boolean) {
     // the first item for a slot goes on by itself, the rest waits in the bag
     const worn = ctx.loot.equipped[item.slot]?.uid === item.uid;
     const el = h('div', `plate cut toast r-${item.rarity}`, gearIcon(item.slot),
-      h('div', '', h('strong', '', item.name), h('small', '', `${RARITY_NAME[item.rarity]} ${SLOT_NAME[item.slot].toLowerCase()}${worn ? ', put on' : ''}`)), !worn && hint('Tab'));
+      h('div', '', h('strong', '', gearName(item)), h('small', '', t.gear.kind(item.rarity, item.slot) + (worn ? `, ${t.hud.putOn}` : ''))), !worn && hint('Tab'));
     toasts.append(el);
     live.push({ el, left: TOAST_LIFE });
     if (live.length > MAX_TOASTS) live.shift()!.el.remove();
@@ -91,6 +96,19 @@ function createPart(seat: Seat, touchable: boolean) {
     const dist = h('span', ''), head = icon('arrow'), el = h('div', 'mark', head, dist);
     return { el, head, setDist: textSink(dist), show: classSink(el, 'on'), setBoss: classSink(el, 'is-boss') };
   });
+  const places = Array.from({ length: PLACES }, () => {
+    const dist = h('span', ''), head = icon('arrow'), sign = h('span', 'place-sign'), el = h('div', 'mark place', head, sign, dist);
+    let seen = '', tint = '';
+    return { el, head, setDist: textSink(dist), show: classSink(el, 'on'), setHot: classSink(el, 'hot'), set(id: MapMark['icon'], color: string) {
+      if (id !== seen) sign.replaceChildren(icon((seen = id)));
+      if (color !== tint) el.style.setProperty('--place', (tint = color));
+    } };
+  });
+  // what the altar next to the player wants, or what to do with the thing in their hands
+  const askName = h('strong', ''), askText = h('span', ''), askNote = h('span', 'ask-note'), askSign = h('span', 'ask-sign'), throwHint = h('span', 'ask-throw', hint('Space'), h('span', 'for-touch', icon('dash')), h('span', '', () => t.goals.throwIt));
+  const ask = h('div', 'plate cut ask', askSign, h('div', '', askName, askText, askNote), throwHint);
+  const setAskName = textSink(askName), setAskText = textSink(askText), setAskNote = textSink(askNote), showAsk = classSink(ask, 'on'), setAskPoor = classSink(ask, 'poor'), setAskCarry = classSink(ask, 'carry');
+  let askIcon = '', askTint = '';
   const cross = h('div', 'cross', svg('<svg viewBox="0 0 40 40" aria-hidden="true"><g class="ticks" fill="none" stroke="currentColor" stroke-width="3"><path d="M14 6H9L6 9v5M26 6h5l3 3v5M14 34H9l-3-3v-5M26 34h5l3-3v-5"/></g><path d="M20 17.500l2.500 2.500-2.500 2.500-2.500-2.500z" fill="currentColor"/></svg>'));
   const showCross = classSink(cross, 'on'), setCrossHit = classSink(cross, 'hit');
   let kick = 0, hitLeft = 0, overCanvas = true;
@@ -103,12 +121,12 @@ function createPart(seat: Seat, touchable: boolean) {
     return { index, el, head, setName: textSink(name), show: classSink(el, 'on'), setDown: classSink(el, 'down') };
   });
   const helpFill = h('i', 'fill'), fillHelp = fillSink(helpFill);
-  const down = h('div', 'down-note', h('strong', '', 'You are down'), h('span', '', 'A teammate next to you gets you up.'), h('div', 'bar', helpFill));
-  const lost = h('div', 'lost-note', NO_PAD);
+  const down = h('div', 'down-note', h('strong', '', () => t.hud.youAreDown), h('span', '', () => t.hud.helpComes), h('div', 'bar', helpFill));
+  const lost = h('div', 'lost-note', noPad);
   const tag = playerTag(seat);
 
   const numbers = new DamageNumbers(ctx);
-  const el = h('div', 'hud-part', danger, flash, ...hurt.map((x) => x.el), numbers.el, ...marks.map((m) => m.el), ...mates.map((m) => m.el), vitals, purse, arms, ...(touch ? [touch.el] : []), toasts, down, lost, cross);
+  const el = h('div', 'hud-part', danger, flash, ...hurt.map((x) => x.el), numbers.el, ...marks.map((m) => m.el), ...places.map((m) => m.el), ...mates.map((m) => m.el), ask, vitals, purse, arms, ...(touch ? [touch.el] : []), toasts, down, lost, cross);
   vitals.prepend(tag);
   const setPart = classSink(el, 'is-down'), setLost = classSink(el, 'is-lost'), pane = new Pane(el, seat);
 
@@ -130,27 +148,65 @@ function createPart(seat: Seat, touchable: boolean) {
   ev.on('run:start', () => {
     numbers.clear();
     lag = lastHp = 1;
-    for (const t of live.splice(0)) t.el.remove();
+    for (const x of live.splice(0)) x.el.remove();
     for (const x of hurt) x.left = 0;
   });
 
+  /** Puts an arrow at the edge of the picture, in the direction of a point behind the horizon. */
+  function pointTo(m: { el: HTMLElement; head: Element & ElementCSSInlineStyle; setDist(v: string): void }, pos: Vector3, w: number, hgt: number, pane = EDGE_PANE) {
+    directionTo(ctx.player.pos, pos, dir);
+    const a = screenAngle(dir), compact = document.documentElement.hasAttribute('data-compact');
+    edgePoint(Math.sin(a), -Math.cos(a), w, hgt, shared() ? pane : !compact ? EDGE : hgt > w ? EDGE_TALL : EDGE_COMPACT, edge);
+    // the plates sit in the middle of the top edge and in both bottom corners
+    const underPlate = edge.y < hgt / 2 ? Math.abs(edge.x - w / 2) < w * 0.26 : Math.abs(edge.x - w / 2) > w * 0.2;
+    if (underPlate && !compact && !shared()) edgePoint(Math.sin(a), -Math.cos(a), w, hgt, EDGE_PLATES, edge);
+    m.el.style.transform = `translate(${edge.x.toFixed(0)}px,${edge.y.toFixed(0)}px) translate(-50%,-50%)`;
+    m.head.style.transform = `rotate(${a.toFixed(2)}rad)`;
+    m.setDist(Math.round(surfaceDistance(ctx.player.pos, pos, ctx.world.radius)) + t.units.metres);
+  }
+  const spots: MapMark[] = [];
+  const colorOf = (id: MapMark['icon']) => (id === 'altar' ? OFFERS[ctx.objectives.altar?.kind ?? 'blood'].color : GOAL_COLOR[ctx.objectives.goal ?? 'cells']);
+  function mapMarks(w: number, hgt: number) {
+    let used = 0;
+    for (const s of ctx.player.alive ? ctx.objectives.marks(seat, spots) : []) {
+      if (used === PLACES || (ctx.player.carrying && s.icon === 'altar') || inPicture(s.pos, 0.5, ctx.world.radius)) continue;
+      const m = places[used++]!;
+      m.set(s.icon, colorOf(s.icon));
+      m.setHot(!!s.hot);
+      pointTo(m, s.pos, w, hgt, EDGE_PANE_GOAL);
+      m.show(true);
+    }
+    for (; used < PLACES; used++) places[used]!.show(false);
+  }
+  function offers() {
+    const { altar } = ctx.objectives, { player } = ctx, { carrying } = player;
+    const close = !!altar && !carrying && player.alive && surfaceDistance(player.pos, altar.pos, ctx.world.radius) < OFFER_RANGE;
+    showAsk(close || carrying);
+    setAskCarry(carrying);
+    if (!close && !carrying) return;
+    const stone = ctx.objectives.goal === 'plates', id = !carrying ? 'altar' : stone ? 'stone' : 'cell', tint = colorOf(id);
+    if (id !== askIcon) askSign.replaceChildren(icon((askIcon = id)));
+    if (tint !== askTint) ask.style.setProperty('--place', (askTint = tint));
+    if (carrying) return setAskName(stone ? t.goals.carryStone : t.goals.carry);
+    const poor = !altar!.canPay(seat);
+    setAskPoor(poor);
+    setAskNote(poor ? t.goals.poor : t.goals.stand);
+    const { kind } = altar!, { offer } = t.goals, price = altar!.price(seat);
+    setAskName(t.goals.altar[kind]);
+    setAskText(kind === 'duel' ? offer.duel(OFFERS.duel.elites + ctx.seats.length - 1) : kind === 'greed' ? offer.greed(`${num(OFFERS.greed.crowd * 100)}%`) : offer[kind](price));
+  }
+
   function pointers(w: number, hgt: number) {
     let used = 0;
-    if (ctx.waves.remaining <= FEW || currentBoss(ctx)) {
-      const R = ctx.world.radius, all = ctx.waves.remaining <= FEW;
+    // with a goal there are always more to come, so the last ones do not matter
+    const all = ctx.waves.remaining <= FEW && !ctx.waves.pressure;
+    if (all || currentBoss(ctx)) {
+      const R = ctx.world.radius;
       for (const e of ctx.enemies.list) {
         if (used === MARKS) break;
         if (!e.alive || (!all && !e.boss) || onScreen(e, R)) continue;
-        directionTo(ctx.player.pos, e.pos, dir);
-        const a = screenAngle(dir), m = marks[used++]!;
-        const compact = document.documentElement.hasAttribute('data-compact');
-        edgePoint(Math.sin(a), -Math.cos(a), w, hgt, shared() ? EDGE_PANE : compact ? EDGE_COMPACT : EDGE, edge);
-        // the plates sit in the middle of the top edge and in both bottom corners
-        const underPlate = edge.y < hgt / 2 ? Math.abs(edge.x - w / 2) < w * 0.26 : Math.abs(edge.x - w / 2) > w * 0.2;
-        if (underPlate && !compact && !shared()) edgePoint(Math.sin(a), -Math.cos(a), w, hgt, EDGE_PLATES, edge);
-        m.el.style.transform = `translate(${edge.x.toFixed(0)}px,${edge.y.toFixed(0)}px) translate(-50%,-50%)`;
-        m.head.style.transform = `rotate(${a.toFixed(2)}rad)`;
-        m.setDist(`${Math.round(surfaceDistance(ctx.player.pos, e.pos, R))} m`);
+        const m = marks[used++]!;
+        pointTo(m, e.pos, w, hgt);
         m.setBoss(e.boss);
         m.show(true);
       }
@@ -165,9 +221,9 @@ function createPart(seat: Seat, touchable: boolean) {
       const seen = !!mate && inPicture(mate.pos, 1, R);
       m.show(!!mate && (!seen || !mate.alive));
       if (!mate || (seen && mate.alive)) continue;
-      const dist = Math.round(surfaceDistance(ctx.player.pos, mate.pos, R));
+      const dist = Math.round(surfaceDistance(ctx.player.pos, mate.pos, R)) + t.units.metres;
       m.setDown(!mate.alive);
-      m.setName(`P${m.index + 1} ${mate.alive ? `${dist} m` : seen ? 'needs help' : `down, ${dist} m`}`);
+      m.setName(t.hud.mate(m.index + 1, !mate.alive, seen ? undefined : dist));
       if (seen) {
         v.copy(mate.pos).setLength(R + 2.4).project(ctx.camera);
         edge.x = ((v.x + 1) / 2) * w;
@@ -231,9 +287,9 @@ function createPart(seat: Seat, touchable: boolean) {
       setScrap(formatBig(ctx.loot.scrap));
 
       for (let i = live.length - 1; i >= 0; i--) {
-        const t = live[i]!;
-        t.left -= step;
-        if (t.left <= 0) { t.el.remove(); live.splice(i, 1); } else if (t.left < 0.25) t.el.classList.add('out');
+        const x = live[i]!;
+        x.left -= step;
+        if (x.left <= 0) { x.el.remove(); live.splice(i, 1); } else if (x.left < 0.25) x.el.classList.add('out');
       }
       for (const x of hurt) {
         x.left = Math.max(0, x.left - step);
@@ -243,6 +299,8 @@ function createPart(seat: Seat, touchable: boolean) {
       ctx.camera.updateMatrixWorld();
       numbers.update(step, w, hgt);
       pointers(w, hgt);
+      mapMarks(w, hgt);
+      offers();
       teammates(w, hgt);
       setPart(!player.alive);
       if (!player.alive) fillHelp(player.help);
@@ -264,14 +322,15 @@ function createPart(seat: Seat, touchable: boolean) {
 /** What all players look at together: wave, boss, big announcements. */
 function createShared(ctx: Ctx) {
   // ------------------------------------------------ wave and boss
-  const waveText = h('b', ''), left = h('span', 'wave-left'), waveFill = h('i', 'fill');
+  const waveText = h('b', ''), waveSign = h('span', 'wave-sign', icon('skull')), left = h('span', 'wave-left'), waveFill = h('i', 'fill');
   const bossName = h('strong', ''), bossHp = h('span', 'boss-hp'), bossFill = h('i', 'fill'), bossLag = h('i', 'lag');
   const boss = h('div', 'plate cut boss', h('div', 'boss-read', bossName, bossHp), h('div', 'bar', bossLag, bossFill));
   const top = h('div', 'hud-top',
-    h('div', 'plate cut wave', waveText, h('div', 'bar', waveFill), h('span', 'wave-count', icon('skull'), left)), boss);
+    h('div', 'plate cut wave', waveText, h('div', 'bar', waveFill), h('span', 'wave-count', waveSign, left)), boss);
   const setWave = textSink(waveText), setLeft = textSink(left), fillWave = fillSink(waveFill);
   const setBossHp = textSink(bossHp), setBossName = textSink(bossName), fillBoss = fillSink(bossFill), fillBossLag = fillSink(bossLag), showBoss = classSink(boss, 'on');
-  let bossLagV = 1;
+  const setGoal = classSink(waveFill, 'goal');
+  let bossLagV = 1, sign: IconId = 'skull';
 
   // ------------------------------------------------ banner, toasts, fps
   const bannerBig = h('strong', ''), bannerSmall = h('span', ''), banner = h('div', 'banner', bannerBig, bannerSmall);
@@ -297,18 +356,24 @@ function createShared(ctx: Ctx) {
         const { player: p } = seat.ctx;
         fill(p.alive ? p.hp / Math.max(1, p.stats.maxHp) : p.help);
         setKills(formatBig(seat.run.kills));
-        setState(p.alive ? '' : 'Down');
+        setState(p.alive ? '' : t.hud.isDown);
         setDown(!p.alive);
       } });
       return row;
     }));
   }
   const ev = ctx.events;
+  const goalTask = () => {
+    const { goal, total } = ctx.objectives;
+    return goal === 'signs' ? t.goals.signs : goal && goal !== 'ship' ? t.goals[goal](total) : null;
+  };
   ev.on('wave:start', (e) => (e.boss
-    ? showBanner(ENEMY_NAME[ctx.world.planet.boss], 'Final wave', 'boss-wave', 2.6)
-    : showBanner(`Wave ${e.wave}`, e.wave === 1 ? ctx.world.planet.name : `of ${e.total}`, '', 1.7)));
-  ev.on('santa', ({ first }) => { if (first) showBanner('Santa is coming', 'His bombs hurt only monsters', 'clear', 2.4); });
-  ev.on('wave:cleared', () => showBanner('Wave cleared', '', 'clear', 1.6));
+    ? showBanner(t.enemy[ctx.world.planet.boss], t.hud.finalWave, 'boss-wave', 2.6)
+    : showBanner(t.hud.waveStart(e.wave), e.wave === 1 ? t.planets[ctx.world.planet.id].name : goalTask() ?? t.hud.ofTotal(e.total), '', ctx.objectives.goal ? 2.6 : 1.7)));
+  ev.on('goal:step', ({ goal, lost }) => { if (goal === 'signs' && lost) showBanner(t.goals.wrong, t.goals.watch, '', 1.4); });
+  ev.on('goal:start', ({ goal }) => { if (goal === 'ship') showBanner(t.goals.shipHere, t.goals.shipRun, 'clear', 2.8); });
+  ev.on('santa', ({ first }) => { if (first) showBanner(t.hud.santa, t.hud.santaHint, 'clear', 2.4); });
+  ev.on('wave:cleared', () => showBanner(t.hud.waveCleared, '', 'clear', 1.6));
   ev.on('run:start', () => { banner.classList.remove('on'); buildTeam(); });
   function countFps(dt: number) {
     frames++;
@@ -325,14 +390,18 @@ function createShared(ctx: Ctx) {
       showFps(ctx.settings.values.showFps);
       countFps(dt);
       const { waves } = ctx, step = playing ? dt : 0;
-      setWave(`Wave ${waves.wave}/${waves.total}`);
-      setLeft(waves.remaining);
-      fillWave(waves.size ? 1 - waves.remaining / Math.max(waves.size, waves.remaining) : 0);
+      setWave(t.hud.wave(waves.wave, waves.total));
+      const { goal, done, total, timeLeft, progress } = ctx.objectives, want = goal ? GOAL_ICON[goal] : 'skull';
+      if (want !== sign) waveSign.replaceChildren(icon((sign = want)));
+      setGoal(!!goal);
+      if (goal) waveFill.style.setProperty('--place', GOAL_COLOR[goal]);
+      setLeft(goal === 'ship' ? `${done}${timeLeft > 0 ? ` (${Math.ceil(timeLeft)}${t.units.seconds})` : ''}` : goal ? `${done}/${total}` : waves.remaining);
+      fillWave(goal ? progress : waves.size ? 1 - waves.remaining / Math.max(waves.size, waves.remaining) : 0);
       const b = currentBoss(ctx);
       showBoss(!!b?.alive);
       if (b?.alive) {
         const f = Math.max(0, b.hp / b.maxHp);
-        setBossName(ENEMY_NAME[b.type]);
+        setBossName(t.enemy[b.type]);
         setBossHp(formatBig(Math.max(0, b.hp)));
         fillBoss(f);
         bossLagV = f > bossLagV ? f : Math.max(f, bossLagV - step * 0.35);

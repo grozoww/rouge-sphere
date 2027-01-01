@@ -1,15 +1,64 @@
 import { Vector3, type InstancedMesh, Matrix4, MeshStandardMaterial, SphereGeometry } from 'three';
 import { describe, expect, test } from 'vitest';
-import { moveOnSphere, pointAt, randomOnSphere, surfaceDistance } from '../src/core/sphere';
+import { directionTo, moveOnSphere, pointAt, randomOnSphere, rotateTangent, surfaceDistance } from '../src/core/sphere';
 import type { Enemy, EnemyId, StatusKind } from '../src/core/types';
 import { BOSS_IDS, ENEMY_IDS } from '../src/core/types';
 import type { Actor } from '../src/enemies/actor';
-import { DEFS, EMERGE_TIME, ELITE, TUNE } from '../src/enemies/data';
+import { DEFS, EMERGE_TIME, ELITE, TUNE, WAVES } from '../src/enemies/data';
+import { PLANETS } from '../src/core/planets';
+import { ObstacleGrid } from '../src/world/collision';
+import { makeLayout } from '../src/world/layout';
+import { Nav } from '../src/world/nav';
+import { THEMES } from '../src/world/themes';
 import { makeGame } from './enemies.helpers';
 
 const far = (g: ReturnType<typeof makeGame>, dist = 40) => pointAt(g.player.pos, new Vector3(0, 0, 1), dist, g.def.radius);
 /** Skips the emerge animation and holds the enemy still. */
 const ready = (e: Enemy) => { (e as Actor).emerge = 0; return e as Actor; };
+
+describe('between walls', () => {
+  function temple(seed: number, players = 1) {
+    const g = makeGame('ruinara', seed, 0, players), R = PLANETS.ruinara.radius, layout = makeLayout(seed, THEMES.ruinara, R, [1, 0.9, 1, 1, 0.9]), grid = new ObstacleGrid(layout.obstacles, R);
+    Object.assign(g.ctx.world, { obstacles: layout.obstacles, around: (p: Vector3) => grid.around(p), ways: new Nav(grid, R), rooms: layout.rooms.filter((r) => r.free).map((r) => r.pos), collide: (p: Vector3, r: number) => grid.resolve(p, r) });
+    g.sim.measure();
+    return { ...g, layout };
+  }
+  test.each(['grub', 'mask', 'sentinel', 'hopper', 'totem', 'spitter', 'boss_titan'] as const)('%s finds the way to a player two rooms further on', (type) => {
+    for (let seed = 1; seed < 5; seed++) {
+      const g = temple(seed), R = g.def.radius, far = g.layout.rooms.map((r) => r.pos).filter((p) => surfaceDistance(p, g.player.pos, R) > 30).sort((a, b) => surfaceDistance(a, g.player.pos, R) - surfaceDistance(b, g.player.pos, R))[0]!;
+      const e = ready(g.ctx.enemies.spawn(type, far));
+      let seen = false;
+      for (let t = 0; t < 45 && !seen; t++) g.step(1, () => { seen ||= e.seen && surfaceDistance(e.pos, g.player.pos, R) < 12; });
+      expect(seen, `${type} ${seed}`).toBe(true);
+    }
+  });
+  test('nobody attacks through a wall', () => {
+    const g = temple(2), R = g.def.radius;
+    for (const r of g.layout.rooms.slice(1)) for (const d of [7, 9, 11]) {
+      const p = pointAt(g.player.pos, directionTo(g.player.pos, r.pos), d, R);
+      if (g.ctx.world.around(p).some((o) => o.pos.distanceTo(p) < o.radius + 1) || g.ctx.world.ways!.clear(p, g.player.pos)) continue;
+      const e = ready(g.ctx.enemies.spawn('totem', p));
+      e.cd = 0;
+    }
+    g.step(0.5);
+    expect((g.ctx.enemies.list as Actor[]).every((e) => e.state === 'chase' || e.seen)).toBe(true);
+  });
+  test('waves arrive where the way to a player is short', () => {
+    const g = temple(3);
+    g.ctx.events.on('enemy:spawned', ({ enemy }) => expect(g.ctx.world.ways!.distance(enemy.pos)).toBeLessThan(WAVES.maxWalk + 8));
+    g.ctx.waves.start(4);
+    g.step(20);
+    expect(g.ctx.enemies.list.length).toBeGreaterThan(10);
+  });
+  test('in a team the prey is the nearest on foot', () => {
+    const g = temple(1, 2), R = g.def.radius, [a, b] = g.players, rooms = g.ctx.world.rooms;
+    a!.pos.copy(rooms[0]!); b!.pos.copy(rooms[5]!);
+    g.sim.measure();
+    const e = ready(g.ctx.enemies.spawn('grub', pointAt(rooms[5]!, new Vector3(1, 0, 0), 4, R)));
+    g.step(1);
+    expect(e.prey.pos).toBe(b!.pos);
+  });
+});
 
 describe('spatial queries', () => {
   test('query and nearest match brute force', () => {
@@ -200,6 +249,38 @@ describe('behaviour', () => {
       b.frozenT = 9;
       g.step(3);
       expect(g.hits).toHaveLength(dashing ? 0 : 1);
+    }
+  });
+  test('a sentinel is a statue until somebody comes close, hits it, or a while has passed', () => {
+    for (const how of ['close', 'hit', 'wait'] as const) {
+      const g = makeGame('ruinara', 1, 0), e = ready(g.ctx.enemies.spawn('sentinel', far(g, 20))), from = e.pos.clone();
+      g.step(TUNE.sentinel.nap * 0.5);
+      expect(e.pos.distanceTo(from)).toBeLessThan(1e-6);
+      if (how === 'close') g.player.pos.copy(pointAt(e.pos, e.fwd, TUNE.sentinel.wake - 1, g.def.radius));
+      if (how === 'hit') g.ctx.enemies.damage(e, 1);
+      g.step(how === 'wait' ? TUNE.sentinel.nap * 0.5 + 2 : 2);
+      expect(e.pos.distanceTo(from), how).toBeGreaterThan(0.5);
+    }
+  });
+  test('a totem shoots one ring per head', () => {
+    const g = makeGame('ruinara', 1, 0), e = ready(g.ctx.enemies.spawn('totem', far(g, 8))), t = TUNE.totem;
+    e.cd = 0;
+    g.step(t.windup + t.gap * t.heads + 0.5);
+    expect(g.shots).toHaveLength(t.heads * t.shots);
+    expect(new Set(g.shots.map((s) => s.height)).size).toBe(t.heads);
+  });
+  test('the titan cracks the ground towards the player, and next to a crack is safe', () => {
+    for (const aside of [false, true]) {
+      const g = makeGame('ruinara', 1, 0), c = TUNE.boss_titan.cracks, b = ready(g.ctx.enemies.spawn('boss_titan', far(g, 9)));
+      g.step(0.1);
+      b.state = 'cracks'; b.t = b.n = b.cd = 0;
+      b.dir.copy(b.toPlayer);
+      if (aside) g.player.pos.copy(pointAt(b.pos, rotateTangent(b.dir.clone(), b.pos, Math.PI / c.rays), 9, g.def.radius));
+      const at = g.player.pos.clone();
+      g.step(c.warn * 0.9);
+      expect(g.hits).toHaveLength(0);
+      g.step(c.warn * 0.1 + 0.1, () => g.player.pos.copy(at));
+      expect(g.hits).toHaveLength(aside ? 0 : 1);
     }
   });
   test('freezeEnemies stops them', () => {
