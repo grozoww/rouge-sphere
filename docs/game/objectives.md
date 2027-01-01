@@ -21,8 +21,8 @@ From wave 2 on most waves ask you to go somewhere. The goals take turns, and a w
 
 - New enemies keep coming until the goal is reached. Killing everybody does not end the wave.
 - These extra enemies drop nothing, so waiting does not pay.
-- The map is kept at 70% of the usual crowd, at the three puzzles at 40%. This grows if you take long: from 40 s on, up to 130% after 100 s. Then it stays there. For the ship it stays at 50%.
-- Hard limit: no new group members while 60 enemies are alive. Only births (broodmothers) and the elites of a duel altar can go a little above it. See `GROWTH` and `WAVES.goalCrowd`.
+- The map is kept at 70% of the usual crowd, at the three puzzles at 40%. This grows if you take long: from 40 s on, up to 130% after 100 s. Then it stays there. The ship has [its own rule](#the-ship).
+- Hard limit: no new group members while 60 enemies are alive. Only births (broodmothers) and the elites of a duel altar can go a little above it. See `GROWTH`, `SHIP.horde` and `WAVES.goalCrowd`.
 - When the goal is reached, the rest dies and a chest appears (rare or better).
 - Arrows at the edge of the screen show every place and the distance. A beam of light marks it from far away.
 
@@ -78,7 +78,9 @@ Only on Arkholm. A lamp shines at one of the mirrors. Lead the light over **ever
 After the boss your ship lands about 80 m away. Run there and stand in the circle for 2 s. In co-op everybody who can stand should be there: with half the team it takes twice as long.
 
 - 3 chests are on board. Every 11 s one is lost. The plate at the top shows how many are left.
-- Being late costs chests, never the run.
+- Being late costs chests, and the planet fights back: **the longer you stay, the more of them come.** The map starts at 70% of the usual crowd and is full (60 enemies) after 50 s.
+- From 10 s on they also get worse: more of the strong types, up to 22% elites, and groups follow faster. They drop nothing.
+- A roar and a message warn you after 15, 30 and 45 s.
 - On board you heal 30%.
 
 ## Altars

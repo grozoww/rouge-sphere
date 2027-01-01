@@ -122,6 +122,25 @@ export interface System {
   reset?(): void;
 }
 
+/**
+ * What stops a weapon from firing without a pause. Times are in seconds at fire rate ×1.
+ * heat: cools from hot to cold in `cool`, `delay` after the last shot. Too hot: blocked for `lock`.
+ * clip: after `shots` it is blocked for `reload`.
+ * charge: an empty one is full again in `refill`, `delay` after the last shot. Run dry: blocked until `restart` shots are back.
+ */
+export type WeaponFeed =
+  | { kind: 'heat'; shots: number; cool: number; delay: number; lock: number }
+  | { kind: 'clip'; shots: number; reload: number }
+  | { kind: 'charge'; shots: number; refill: number; delay: number; restart: number };
+export interface WeaponLoad {
+  readonly feed: WeaponFeed;
+  /** Shots until the next pause. Has a fraction while it refills. */
+  readonly left: number;
+  /** Overheated, reloading or empty. */
+  readonly blocked: boolean;
+  /** 0..1 for a bar: heat, or how full it is. While reloading: how far that is. */
+  readonly share: number;
+}
 export interface WeaponDef {
   id: WeaponId;
   damage: number;
@@ -134,6 +153,7 @@ export interface WeaponDef {
   range: number;
   color: string;
   status?: StatusKind;
+  feed: WeaponFeed;
 }
 export interface WeaponInstance {
   uid: number;
@@ -185,6 +205,8 @@ export interface PlayerSystem extends System {
 export interface WeaponSystem extends System {
   /** Up to 3 slots. */
   readonly slots: (WeaponInstance | null)[];
+  /** One per slot. Weapons on the back cool down and reload too. */
+  readonly loads: readonly (WeaponLoad | null)[];
   readonly active: number;
   setActive(slot: number): void;
   /** Adds a weapon: duplicate -> level up, free slot -> fill, otherwise replaces `replaceSlot` ?? active. */
@@ -279,6 +301,8 @@ export interface WaveSystem extends System {
    * Set by the objectives, 0 again with every start.
    */
   pressure: number;
+  /** 0..1: how many of the groups that `pressure` calls are tough ones and elites, and how fast they follow. 0 again with every start. */
+  fury: number;
   /** More enemies for the running wave, as a share of its size. */
   swell(share: number): void;
   /** End the current wave now: nobody else comes and the rest dies. */
@@ -420,7 +444,7 @@ export type SfxId =
   | 'shoot_blaster' | 'shoot_scatter' | 'shoot_pulse' | 'shoot_rail' | 'shoot_arc' | 'shoot_launcher' | 'shoot_flamer' | 'shoot_disc'
   | 'shoot_snowball' | 'shoot_icicle' | 'shoot_cane' | 'shoot_gift' | 'sleigh'
   | 'hit' | 'crit' | 'explosion' | 'enemy_die' | 'enemy_shoot' | 'player_hurt' | 'player_die' | 'dash' | 'pickup' | 'chest' | 'chime'
-  | 'boss_roar' | 'wave_start' | 'wave_clear' | 'ui_hover' | 'ui_click' | 'ui_pick' | 'equip' | 'telegraph';
+  | 'overheat' | 'reload' | 'boss_roar' | 'wave_start' | 'wave_clear' | 'ui_hover' | 'ui_click' | 'ui_pick' | 'equip' | 'telegraph';
 export interface AudioSystem extends System {
   play(id: SfxId, opts?: { volume?: number; pitch?: number; pos?: THREE.Vector3 }): void;
   music(track: 'menu' | PlanetId | 'boss' | null): void;

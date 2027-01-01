@@ -83,12 +83,23 @@ export const GROWTH = { after: 40, time: 60, to: WAVES.goalCrowd } as const;
 export const pressureAt = (start: number, seconds: number) =>
   start + (GROWTH.to - start) * Math.min(1, Math.max(0, (seconds - GROWTH.after) / GROWTH.time));
 export const SHIP = {
-  pressure: 0.5, delay: 2.2, distance: 80, radius: 3.5, time: 2, fade: 4,
+  pressure: 0.7, delay: 2.2, distance: 80, radius: 3.5, time: 2, fade: 4,
   /** Where the ship floats next to the circle. */
   altitude: 2.2, aside: 7,
   heal: 0.3,
   chests: 3, /** Seconds until the next chest falls overboard. */ every: 11,
+  /** Nobody should stay: in `full` seconds the crowd grows until the map is full. From `after` on the groups get tougher too, and every `step` seconds a roar says so. */
+  horde: { full: 50, after: 10, step: 15, levels: 3 },
 } as const;
+/** `crowd`: how many are usual in this wave. */
+export function hordeAt(seconds: number, crowd: number) {
+  const { full, after, step, levels } = SHIP.horde, most = Math.max(SHIP.pressure, WAVES.maxAlive / crowd);
+  return {
+    pressure: SHIP.pressure + (most - SHIP.pressure) * Math.min(1, seconds / full),
+    fury: Math.min(1, Math.max(0, (seconds - after) / (full - after))),
+    level: Math.min(levels, Math.floor(seconds / step)),
+  };
+}
 /** As in drops.ts: the worst rarity in a chest, as an index in RARITIES. */
 export const GOAL_CHEST = 1;
 

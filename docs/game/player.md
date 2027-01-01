@@ -24,6 +24,7 @@
 | Fire | Left button | RT | Right thumb |
 | Dash | Space | A or LT | Big button |
 | Switch weapon | 1, 2, 3 or wheel | LB, RB or d-pad left, right | Tap a weapon |
+| Reload early | R | X | Tap the weapon in your hands |
 | Gear and stats | Tab | Y or View | Top right |
 | Pause | Esc | Menu | Top right |
 | Fullscreen | F | | |

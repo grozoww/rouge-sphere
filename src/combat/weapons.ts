@@ -2,6 +2,7 @@ import { AUTO_AIM_RANGE } from '../core/aim';
 import { Vector3 } from 'three';
 import { directionTo, moveOnSphere, pointAt, rotateTangent, surfaceDistance } from '../core/sphere';
 import { RARITIES, type Ctx, type Enemy, type Rarity, type WeaponId, type WeaponInstance, type WeaponSystem } from '../core/types';
+import { Load } from './feed';
 import { castLine, type RayHit } from './hitscan';
 import { blast, HIT_HEIGHT, raise, strikeAlong } from './hits';
 import { rarityIndex } from './rarity';
@@ -17,7 +18,8 @@ const KEYS = ['Digit1', 'Digit2', 'Digit3'];
 export function createWeapons(ctx: Ctx): WeaponSystem {
   const C = combat(ctx), { stats, buffs } = C;
   let uid = 1, swap = 0;
-  const cooldown = [0, 0, 0];
+  const cooldown = [0, 0, 0], loads: (Load | null)[] = [null, null, null];
+  ctx.events.on('wave:start', () => { for (const l of loads) l?.fill(); });
   const muzzle = new Vector3(), dir = new Vector3(), a = new Vector3(), b = new Vector3(), at = new Vector3(), to = new Vector3(), start = new Vector3(), side = new Vector3();
   const line: RayHit[] = [], reached = new Set<Enemy>(), around: Enemy[] = [];
   const shot: ShotSpec = { owner: ctx, team: 'player', pos: start, dir, speed: 0, damage: 0, range: 0, height: HIT_HEIGHT, muzzle, proc: true };
@@ -143,16 +145,24 @@ export function createWeapons(ctx: Ctx): WeaponSystem {
     C.recoil(kit.recoil);
     if (kit.shake) ctx.rig.shake(kit.shake);
     ctx.events.emit('weapon:fired', { weapon: inst });
+    if (!ctx.debug.noCooldowns && loads[w.active]!.spend()) pause(inst);
+  }
+  function pause({ def }: WeaponInstance) {
+    ctx.events.emit('weapon:blocked', { feed: def.feed.kind });
+    if (def.feed.kind === 'heat') ctx.vfx.burst(C.muzzle(muzzle), { color: '#d8e2e6', count: 14, speed: 3, size: 0.24, life: 0.7 });
   }
 
   function switchTo(slot: number) {
     if (!w.slots[slot] || slot === w.active) return;
     w.active = slot;
+    loads[slot]?.draw();
     swap = SWAP_DELAY;
     ctx.events.emit('weapon:changed', { slot });
   }
   function keys() {
     KEYS.forEach((k, i) => { if (ctx.input.justPressed(k)) switchTo(i); });
+    const held = w.slots[w.active];
+    if (held && ctx.input.justPressed('KeyR') && loads[w.active]!.reload()) pause(held);
     const turn = Math.sign(ctx.input.wheel);
     if (!turn) return;
     for (let i = 1; i < SLOTS; i++) {
@@ -168,6 +178,7 @@ export function createWeapons(ctx: Ctx): WeaponSystem {
 
   const w = {
     slots: [null, null, null] as (WeaponInstance | null)[],
+    loads,
     active: 0,
     defs: WEAPON_DEFS,
     setActive: switchTo,
@@ -185,6 +196,7 @@ export function createWeapons(ctx: Ctx): WeaponSystem {
       w.slots[slot] = inst;
       w.active = slot;
       cooldown[slot] = 0;
+      loads[slot] = new Load(inst.def.feed);
       ctx.events.emit('weapon:changed', { slot });
       ctx.events.emit('loadout', {});
       return inst;
@@ -192,6 +204,7 @@ export function createWeapons(ctx: Ctx): WeaponSystem {
     reset() {
       w.slots.fill(null);
       cooldown.fill(0);
+      loads.fill(null);
       swap = 0;
       w.active = 0;
       w.give(ctx.world.planet.weapons[0]!);
@@ -201,13 +214,19 @@ export function createWeapons(ctx: Ctx): WeaponSystem {
       swap = Math.max(0, swap - dt);
       for (let i = 0; i < SLOTS; i++) if (i !== w.active) cooldown[i] = Math.max(0, cooldown[i]! - dt);
       keys();
-      const inst = w.slots[w.active];
-      if (!inst) return;
+      const rate = stats.fireRate * buffs.fireRate;
+      loads.forEach((l, i) => {
+        if (!l) return;
+        if (i !== w.active) l.reload();
+        if (l.rest(dt * rate) && i === w.active) ctx.events.emit('weapon:ready', { feed: l.feed.kind });
+      });
+      const inst = w.slots[w.active], load = loads[w.active];
+      if (!inst || !load) return;
       cooldown[w.active]! -= dt;
-      const period = ctx.debug.noCooldowns ? 0.05 : 1 / (inst.def.fireRate * stats.fireRate * buffs.fireRate);
+      const period = ctx.debug.noCooldowns ? 0.05 : 1 / (inst.def.fireRate * rate);
       const firing = swap <= 0 && wantsToFire();
       // the remainder is carried over, so the real fire rate does not depend on the frame rate
-      for (let n = 0; firing && cooldown[w.active]! <= 0 && n < MAX_BURST; n++) { fire(inst); cooldown[w.active]! += period; }
+      for (let n = 0; firing && load.ready && cooldown[w.active]! <= 0 && n < MAX_BURST; n++) { fire(inst); cooldown[w.active]! += period; }
       if (!firing || cooldown[w.active]! < 0) cooldown[w.active] = Math.max(0, cooldown[w.active]!);
     },
   };

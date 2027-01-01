@@ -2,10 +2,10 @@ import { Vector3 } from 'three';
 import { randomSeat } from '../core/coop';
 import { directionTo, surfaceDistance } from '../core/sphere';
 import type { Ctx, Enemy, GoalKind, MapMark, MarkIcon, ObjectiveSystem, Seat } from '../core/types';
-import { scaleHp } from '../enemies/data';
+import { TEAM, crowdFor, scaleHp, teamScale } from '../enemies/data';
 import { AltarSite } from './altar';
 import { Cargo } from './cargo';
-import { BEACONS, CELLS, GOAL_CHEST, GOAL_COLOR, LIGHT, PLATES, SHIP, SIGNS, altarOn, goalFor, pressureAt } from './data';
+import { BEACONS, CELLS, GOAL_CHEST, GOAL_COLOR, LIGHT, PLATES, SHIP, SIGNS, altarOn, goalFor, hordeAt, pressureAt } from './data';
 import { Light } from './light';
 import { findFar, findPlace, findRing, findSpot } from './places';
 import { Plates } from './plates';
@@ -26,7 +26,7 @@ export function createObjectives(ctx: Ctx): ObjectiveSystem {
   const dock = new Site(ctx, 'goal_dock', CELLS.dock.radius, GOAL_COLOR.cells), ship = new Site(ctx, 'goal_ship', SHIP.radius, GOAL_COLOR.ship, 1.6);
   const altar = new AltarSite(ctx), sites = [...beacons.map((b) => b.site), ...cells.map((c) => c.site), ...signs.sites, ...plates.sites, ...light.sites, dock, ship];
   const v = new Vector3(), push = new Vector3(), victims: Enemy[] = [];
-  let goal: GoalKind | null = null, finished = false, done = 0, clock = 0, spent = 0, time = 0, clockwork = 0;
+  let goal: GoalKind | null = null, finished = false, done = 0, clock = 0, spent = 0, time = 0, clockwork = 0, horde = 0;
 
   const puzzle = (): Puzzle | null => (goal === 'signs' ? signs : goal === 'plates' ? plates : goal === 'light' ? light : null);
   const near = (a: Vector3, b: Vector3) => surfaceDistance(a, b, ctx.world.radius);
@@ -41,7 +41,7 @@ export function createObjectives(ctx: Ctx): ObjectiveSystem {
   function clear() {
     goal = null;
     finished = false;
-    done = clock = spent = 0;
+    done = clock = spent = horde = 0;
     for (const s of sites) s.hide();
     for (const b of beacons) b.lit = false;
     for (const c of cells) c.clear();
@@ -118,7 +118,16 @@ export function createObjectives(ctx: Ctx): ObjectiveSystem {
     }
   }
 
+  function callHorde() {
+    // 0 = the wave was skipped
+    if (!ctx.waves.pressure) return;
+    const { pressure, fury, level } = hordeAt(time, crowdFor(ctx.world.planet.id, ctx.waves.wave) * teamScale(ctx.seats.length, TEAM.count));
+    ctx.waves.pressure = pressure;
+    ctx.waves.fury = fury;
+    if (level > horde) ctx.events.emit('horde', { level: (horde = level) });
+  }
   function updateShip(dt: number) {
+    callHorde();
     if (time < SHIP.delay) return;
     const share = inside(ship.pos, SHIP.radius) / Math.max(1, standing());
     ship.fill = Math.max(0, ship.fill + (share ? (dt * share) / SHIP.time : -dt / SHIP.fade));

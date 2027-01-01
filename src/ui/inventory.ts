@@ -54,7 +54,8 @@ export function createInventory(shell: Shell): Screen {
   function gunTip(w: WeaponInstance) {
     return h('div', `tip-body r-${w.rarity}`, h('strong', 'tip-name', t.weapons[w.def.id].name),
       h('span', 'tip-kind', t.ui.gun(w.rarity, w.level)), h('p', '', weaponText(w.def.id)),
-      h('ul', 'tip-mods', h('li', '', h('b', '', num(weaponDamage(w))), ` ${t.inventory.beforeBonuses}`), h('li', '', h('b', '', num(w.def.fireRate)), ` ${t.inventory.perSecond}`), h('li', '', h('b', '', num(w.def.range, 0) + t.units.metres), ` ${t.inventory.range}`)));
+      h('ul', 'tip-mods', h('li', '', h('b', '', num(weaponDamage(w))), ` ${t.inventory.beforeBonuses}`), h('li', '', h('b', '', num(w.def.fireRate)), ` ${t.inventory.perSecond}`), h('li', '', h('b', '', num(w.def.range, 0) + t.units.metres), ` ${t.inventory.range}`)),
+      h('p', '', `${t.feed[w.def.feed.kind].name}: ${num(w.def.feed.shots)}. ${t.feed[w.def.feed.kind].about}`));
   }
   const upgradeTip = (def: UpgradeDef, stacks: number) => h('div', `tip-body r-${def.rarity}`, h('strong', 'tip-name', t.upgrades[def.id].name),
     h('span', 'tip-kind', t.ui.upgrade(def.rarity, stacks, def.maxStacks)), h('p', '', upgradeText(def, ctx.world.planet.weapons)));

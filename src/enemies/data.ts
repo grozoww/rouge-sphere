@@ -174,8 +174,10 @@ export const WAVES = {
   maxWalk: 38,
   /** Extra groups of a map goal: this part comes from the roster of the wave, the rest is swarm. */
   extraRoster: 0.35,
-  /** While a map goal is open, never more alive than this many times the crowd, and never more than `maxAlive`. */
+  /** While a map goal is open, never more alive than this many times the crowd (or `pressure`, if that is higher), and never more than `maxAlive`. */
   goalCrowd: 1.3,
+  /** Extra groups at full fury: part of the roster, part of elites, and how much smaller the groups and the gaps between them get: a steady stream. */
+  fury: { roster: 0.75, elites: 0.22, split: 0.5, haste: 0.6 },
   /** Stragglers hunt the player when at most this many are left. */
   hunters: 3,
   /** ...or this many seconds after the last spawn, however many are left. */

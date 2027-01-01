@@ -41,7 +41,7 @@ const weapons: WeaponTexts = {
 };
 const upgrades: UpgradeTexts = {
   overcharge: { name: 'Überladene Zellen' },
-  cycler: { name: 'Schneller Verschluss' },
+  cycler: { name: 'Schneller Verschluss', about: () => 'Waffen kühlen und laden auch schneller.' },
   hide: { name: 'Dicke Haut' },
   knit: { name: 'Langsame Heilung' },
   plating: { name: 'Panzeranzug' },
@@ -98,6 +98,11 @@ export const de: Texts = {
   // nouns keep their capital letter
   inline: (label) => label,
   rarity, slot, enemy, planets, weapons, upgrades,
+  feed: {
+    heat: { name: 'Schüsse bis zur Überhitzung', about: 'Lass sie vorher abkühlen: nach der Überhitzung dauert es länger.' },
+    clip: { name: 'Magazin', about: 'Lädt nach, wenn es leer ist. In der Hand oder auf dem Rücken.' },
+    charge: { name: 'Ladungen', about: 'Sie kommen von selbst zurück.' },
+  },
   gear: {
     name: gearNames({
       nouns: {
@@ -155,7 +160,7 @@ export const de: Texts = {
     mouse: 'Tastatur', mouseNote: 'In Menüs gehen auch Pfeiltasten und Enter.',
     gamepad: 'Gamepad', gamepadNote: 'Jedes Pad im Xbox-Stil. Drück eine Taste, um es zu wecken.',
     touch: 'Touch', touchNote: 'Die Sticks erscheinen dort, wo deine Daumen landen.',
-    move: 'Laufen', aim: 'Zielen', fire: 'Schießen', dash: 'Dash durch Gefahr', switchGun: 'Waffe wechseln', gear: 'Ausrüstung und Werte', debug: 'Debug-Panel',
+    move: 'Laufen', aim: 'Zielen', fire: 'Schießen', dash: 'Dash durch Gefahr', switchGun: 'Waffe wechseln', reload: 'Früher nachladen', tapAgain: 'Waffe in der Hand antippen', gear: 'Ausrüstung und Werte', debug: 'Debug-Panel',
     nextGun: 'Nächste oder vorige Waffe', menus: 'Wählen und zurück in Menüs', reroll: 'Neue Karten, Ausrüstung verschrotten',
     aimFire: 'Zielen und schießen', nearest: 'Auf den nächsten Gegner zielen',
     mouseMove: 'Bewegen', holdLeft: 'Links halten', wheel: 'Mausrad', leftThumb: 'Linker Daumen', rightThumb: 'Rechter Daumen', thumbOff: 'Rechter Daumen weg', bigButton: 'Großer Knopf', tapGun: 'Waffe antippen', topRight: 'Oben rechts',
@@ -185,7 +190,7 @@ export const de: Texts = {
     beacons: (count) => `Entzünde ${count} Leuchtfeuer`, cells: (count) => `Trage ${count} Zellen zum Dock`,
     signs: 'Betritt die Zeichen in der Reihenfolge, in der sie aufleuchten', plates: (count) => `Drücke alle ${count} Platten gleichzeitig`, carryStone: 'Bring ihn auf eine Platte', wrong: 'Falsches Zeichen', watch: 'Achte noch einmal auf die Reihenfolge',
     light: (count) => `Lenke das Licht über alle ${count} Spiegel zum Tor`, turnMirror: 'Steh hier, um den Spiegel zu drehen', shut: 'Das Tor bleibt zu', darkMirror: 'Das Licht muss jeden Spiegel berühren',
-    shipHere: 'Dein Schiff ist da', shipRun: 'Lauf hin, bevor die Kisten weg sind', carry: 'Bring sie zum Dock', throwIt: 'werfen', stand: 'Stell dich in den Kreis', poor: 'Reicht nicht',
+    shipHere: 'Dein Schiff ist da', shipRun: 'Lauf hin, bevor die Kisten weg sind', horde: 'Es werden immer mehr', hordeMost: 'Der ganze Planet kommt', shipGo: 'Schnell zum Schiff', carry: 'Bring sie zum Dock', throwIt: 'werfen', stand: 'Stell dich in den Kreis', poor: 'Reicht nicht',
     altar: { blood: 'Blutaltar', duel: 'Duellaltar', greed: 'Gieraltar', trade: 'Tauschaltar' },
     offer: {
       blood: (hp) => `Kostet ${hp} Leben, gibt eine Kiste`, duel: (elites) => `${elites} Elitegegner greifen an, jeder mit Kiste`,

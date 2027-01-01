@@ -4,7 +4,7 @@ import { directionTo, surfaceDistance } from '../core/sphere';
 import { gearName } from '../combat';
 import type { GoalKind, Ctx, Enemy, GearItem, MapMark, Seat, WeaponInstance } from '../core/types';
 import { lang, num, t } from '../i18n';
-import { GOAL_COLOR, LIGHT, OFFERS } from '../objectives/data';
+import { GOAL_COLOR, LIGHT, OFFERS, SHIP } from '../objectives/data';
 import { classSink, fillSink, h, svg, textSink } from './dom';
 import { formatBig } from './format';
 import { hint, type Glyph } from './hints';
@@ -15,7 +15,7 @@ import { behindPlanet, edgePoint } from './project';
 import { createTouchControls, onTouchDown } from './touch';
 
 const GOAL_ICON: Record<GoalKind, IconId> = { beacons: 'beacon', cells: 'cell', signs: 'sign', plates: 'plate', light: 'mirror', ship: 'chest' };
-const FEW = 5, MARKS = 8, PLACES = 5, /** Metres from which an altar says what it wants. */ OFFER_RANGE = 9, LOW_HP = 0.3, TOAST_LIFE = 3.6, MAX_TOASTS = 3;
+const FEW = 5, MARKS = 8, PLACES = 5, /** Metres from which an altar says what it wants. */ OFFER_RANGE = 9, LOW_HP = 0.3, TOAST_LIFE = 3.6, /** Bigger magazines show no number at the crosshair. */ COUNTED = 20, MAX_TOASTS = 3;
 
 const EDGE = { x: 48, top: 48, bottom: 56 }, EDGE_PLATES = { x: 48, top: 150, bottom: 170 }, EDGE_COMPACT = { x: 40, top: 112, bottom: 108 }, EDGE_TALL = { x: 40, top: 160, bottom: 108 }, EDGE_PANE = { x: 40, top: 70, bottom: 96 },
   /** Goal arrows in a shared picture stay further in than the ones to teammates. */ EDGE_PANE_GOAL = { x: 88, top: 118, bottom: 138 };
@@ -49,15 +49,20 @@ function createPart(seat: Seat, touchable: boolean) {
   // a pad goes one by one: its buttons stand at both ends of the row
   const ends: (Glyph | null)[] = ['LB', null, 'RB'];
   const slots = [0, 1, 2].map((i) => {
-    const art = h('span', 'gun-art'), level = h('span', 'gun-level');
-    const el = h('div', 'plate cut gun-slot', hint(String(i + 1), ends[i]), art, level);
-    onTouchDown(el, () => { if (ctx.weapons.slots[i]) ctx.input.press(`Digit${i + 1}`); });
+    const art = h('span', 'gun-art'), level = h('span', 'gun-level'), load = h('i', 'fill'), bar = h('div', 'bar gun-load', load);
+    const el = h('div', 'plate cut gun-slot', bar, hint(String(i + 1), ends[i]), art, level);
+    onTouchDown(el, () => { if (ctx.weapons.slots[i]) ctx.input.press(ctx.weapons.active === i ? 'KeyR' : `Digit${i + 1}`); });
+    const fillLoad = fillSink(load), setHeat = classSink(bar, 'heat'), setBlocked = classSink(bar, 'blocked');
     let seen: WeaponInstance | null | undefined, seenLevel = -1, seenRarity = '', seenLang = lang;
     const setActive = classSink(el, 'active'), setEmpty = classSink(el, 'empty');
     return { el, sync() {
       const w = ctx.weapons.slots[i] ?? null;
       setActive(!!w && ctx.weapons.active === i);
       setEmpty(!w);
+      const l = ctx.weapons.loads[i];
+      fillLoad(l?.share ?? 0);
+      setHeat(l?.feed.kind === 'heat');
+      setBlocked(!!l?.blocked);
       if (w === seen && (!w || (w.level === seenLevel && w.rarity === seenRarity && lang === seenLang))) return;
       const isNew = seen !== undefined && !!w && lang === seenLang;
       seen = w;
@@ -112,6 +117,21 @@ function createPart(seat: Seat, touchable: boolean) {
   const setAskName = textSink(askName), setAskText = textSink(askText), setAskNote = textSink(askNote), showAsk = classSink(ask, 'on'), setAskPoor = classSink(ask, 'poor'), setAskCarry = classSink(ask, 'carry'), setAskTurn = classSink(ask, 'turn');
   let askIcon = '', askTint = '';
   const cross = h('div', 'cross', svg('<svg viewBox="0 0 40 40" aria-hidden="true"><g class="ticks" fill="none" stroke="currentColor" stroke-width="3"><path d="M14 6H9L6 9v5M26 6h5l3 3v5M14 34H9l-3-3v-5M26 34h5l3-3v-5"/></g><path d="M20 17.500l2.500 2.500-2.500 2.500-2.500-2.500z" fill="currentColor"/></svg>'));
+  // how much the weapon in the hands can still fire, right where the player looks
+  const ring = svg('<svg class="cross-load" viewBox="0 0 64 64" aria-hidden="true"><circle class="rail" cx="32" cy="32" r="28" pathLength="100"/><circle class="arc" cx="32" cy="32" r="28" pathLength="100"/></svg>');
+  const ringArc = ring.querySelector<SVGElement>('.arc')!, shots = h('span', 'cross-shots'), setShots = textSink(shots), setRing = classSink(cross, 'loaded'), setRingHeat = classSink(cross, 'heat'), setRingBlocked = classSink(cross, 'blocked');
+  cross.append(ring, shots);
+  let ringShare = -1;
+  function loadRing() {
+    const l = ctx.weapons.loads[ctx.weapons.active];
+    // a cold or full weapon needs no ring
+    setRing(!!l && (l.blocked || (l.feed.kind === 'heat' ? l.share > 0.02 : l.share < 0.99)));
+    setRingHeat(l?.feed.kind === 'heat');
+    setRingBlocked(!!l?.blocked);
+    setShots(l && l.feed.kind !== 'heat' && l.feed.shots <= COUNTED && !l.blocked ? Math.floor(l.left + 1e-6) : '');
+    const share = Math.round((l?.share ?? 0) * 75);
+    if (share !== ringShare) ringArc.style.strokeDasharray = `${(ringShare = share)} 100`;
+  }
   const showCross = classSink(cross, 'on'), setCrossHit = classSink(cross, 'hit');
   let kick = 0, hitLeft = 0, overCanvas = true;
   addEventListener('pointermove', (e) => { overCanvas = e.target === ctx.renderer.domElement; });
@@ -318,6 +338,7 @@ function createPart(seat: Seat, touchable: boolean) {
         kick = Math.max(0, kick - dt * 9);
         hitLeft = Math.max(0, hitLeft - dt);
         setCrossHit(hitLeft > 0);
+        loadRing();
         cross.style.transform = `translate(${aim.x.toFixed(1)}px,${aim.y.toFixed(1)}px) translate(-50%,-50%) scale(${(1 + kick * 0.22).toFixed(3)})`;
       }
     },
@@ -377,6 +398,7 @@ function createShared(ctx: Ctx) {
     : showBanner(t.hud.waveStart(e.wave), e.wave === 1 ? t.planets[ctx.world.planet.id].name : goalTask() ?? t.hud.ofTotal(e.total), '', ctx.objectives.goal ? 2.6 : 1.7)));
   ev.on('goal:step', ({ goal, lost }) => { if (!lost) return; if (goal === 'signs') showBanner(t.goals.wrong, t.goals.watch, '', 1.4); else if (goal === 'light') showBanner(t.goals.shut, t.goals.darkMirror, '', 1.8); });
   ev.on('goal:start', ({ goal }) => { if (goal === 'ship') showBanner(t.goals.shipHere, t.goals.shipRun, 'clear', 2.8); });
+  ev.on('horde', ({ level }) => showBanner(level < SHIP.horde.levels ? t.goals.horde : t.goals.hordeMost, t.goals.shipGo, 'horde', 1.8));
   ev.on('santa', ({ first }) => { if (first) showBanner(t.hud.santa, t.hud.santaHint, 'clear', 2.4); });
   ev.on('wave:cleared', () => showBanner(t.hud.waveCleared, '', 'clear', 1.6));
   ev.on('run:start', () => { banner.classList.remove('on'); buildTeam(); });

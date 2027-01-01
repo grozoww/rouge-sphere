@@ -42,7 +42,7 @@ const weapons: WeaponTexts = {
 };
 const upgrades: UpgradeTexts = {
   overcharge: { name: 'Overcharged Cells' },
-  cycler: { name: 'Rapid Cycler' },
+  cycler: { name: 'Rapid Cycler', about: () => 'Weapons also cool and reload faster.' },
   hide: { name: 'Thick Hide' },
   knit: { name: 'Slow Knit' },
   plating: { name: 'Plated Suit' },
@@ -103,6 +103,12 @@ export const en = {
   rarity, slot, enemy,
   planets,
   weapons,
+  /** What limits a weapon: how the number of shots is called, and the rule. */
+  feed: {
+    heat: { name: 'Shots to overheat', about: 'Let it cool before it is too hot: overheating takes longer.' },
+    clip: { name: 'Magazine', about: 'It reloads when it is empty. In your hands or on your back.' },
+    charge: { name: 'Charges', about: 'They come back by themselves.' },
+  },
   upgrades,
   gear: {
     name: gearNames({
@@ -161,7 +167,7 @@ export const en = {
     mouse: 'Keyboard', mouseNote: 'Menus also work with arrow keys and Enter.',
     gamepad: 'Gamepad', gamepadNote: 'Any Xbox style pad. Press a button to wake it up.',
     touch: 'Touch', touchNote: 'The sticks appear where your thumbs land.',
-    move: 'Move', aim: 'Aim', fire: 'Fire', dash: 'Dash through danger', switchGun: 'Switch weapon', gear: 'Gear and stats', debug: 'Debug panel',
+    move: 'Move', aim: 'Aim', fire: 'Fire', dash: 'Dash through danger', switchGun: 'Switch weapon', reload: 'Reload early', tapAgain: 'Tap the weapon in your hands', gear: 'Gear and stats', debug: 'Debug panel',
     nextGun: 'Next or previous weapon', menus: 'Select and back in menus', reroll: 'Reroll cards, scrap gear',
     aimFire: 'Aim and fire', nearest: 'Aim at the nearest enemy',
     mouseMove: 'Move', holdLeft: 'Hold left', wheel: 'Wheel', leftThumb: 'Left thumb', rightThumb: 'Right thumb', thumbOff: 'Right thumb off', bigButton: 'Big button', tapGun: 'Tap a weapon', topRight: 'Top right',
@@ -193,7 +199,7 @@ export const en = {
     beacons: (count: number) => `Light ${count} beacons`, cells: (count: number) => `Carry ${count} cells to the dock`,
     signs: 'Step on the signs in the order they flash', plates: (count: number) => `Press all ${count} plates at once`, carryStone: 'Bring it to a plate', wrong: 'Wrong sign', watch: 'Watch the order again',
     light: (count: number) => `Lead the light over all ${count} mirrors to the gate`, turnMirror: 'Stand here to turn the mirror', shut: 'The gate stays shut', darkMirror: 'The light must touch every mirror',
-    shipHere: 'Your ship is here', shipRun: 'Run to it before the chests are gone', carry: 'Bring it to the dock', throwIt: 'throw it', stand: 'Stand in the circle', poor: 'Not enough',
+    shipHere: 'Your ship is here', shipRun: 'Run to it before the chests are gone', horde: 'More of them are coming', hordeMost: 'The whole planet is coming', shipGo: 'Get to the ship', carry: 'Bring it to the dock', throwIt: 'throw it', stand: 'Stand in the circle', poor: 'Not enough',
     altar: { blood: 'Blood altar', duel: 'Duel altar', greed: 'Greed altar', trade: 'Trade altar' },
     offer: {
       blood: (hp: number) => `Costs ${hp} health, gives a chest`, duel: (elites: number) => `${elites} elites attack, each with a chest`,

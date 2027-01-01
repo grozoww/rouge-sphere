@@ -109,6 +109,9 @@ export function createAudio(ctx: Ctx): AudioSystem {
   e.on('wave:start', ({ boss }) => { bossWave = boss; at('wave_start', undefined, 1, boss ? 0.75 : 1); retune(); });
   e.on('wave:cleared', () => { bossWave = false; at('wave_clear'); retune(); });
   e.on('weapon:fired', ({ weapon }) => at(`shoot_${weapon.def.id}`));
+  e.on('weapon:blocked', ({ feed }) => at(feed === 'clip' ? 'reload' : 'overheat', undefined, feed === 'charge' ? 0.6 : 1, feed === 'charge' ? 1.5 : 1));
+  e.on('weapon:ready', () => at('equip', undefined, 0.8, 1.25));
+  e.on('horde', ({ level }) => at('boss_roar', undefined, 0.5 + 0.1 * level, 1.5 - 0.15 * level));
   e.on('enemy:hit', ({ enemy, amount, crit, blocked }) => {
     if (blocked) at('hit', enemy.pos, 0.8, 1.9);
     else if (amount > 0) at(crit ? 'crit' : 'hit', enemy.pos, 1, enemy.boss ? 0.75 : 1);

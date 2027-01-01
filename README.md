@@ -40,6 +40,7 @@ Open http://localhost:5173. To play on a phone in the same Wi-Fi, use `npm run d
 | Fire | Left button | RT |
 | Dash | Space | A or LT |
 | Switch weapon | 1, 2, 3 or wheel | LB, RB or d-pad left, right |
+| Reload early | R | X |
 | Gear and stats | Tab | Y or View |
 | Pause | Esc | Menu |
 | Fullscreen | F | |
