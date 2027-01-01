@@ -46,7 +46,7 @@ const weapons: WeaponTexts = {
 };
 const upgrades: UpgradeTexts = {
   overcharge: { name: 'Перезаряженные ячейки' },
-  cycler: { name: 'Быстрый затвор' },
+  cycler: { name: 'Быстрый затвор', about: () => 'Оружие быстрее остывает и перезаряжается.' },
   hide: { name: 'Толстая шкура' },
   knit: { name: 'Медленная штопка' },
   plating: { name: 'Бронекостюм' },
@@ -102,6 +102,11 @@ export const ru: Texts = {
   units: { perSecond: '/с', speed: ' м/с', metres: ' м', seconds: ' с' },
   inline: (label) => label.toLowerCase(),
   rarity, slot, enemy, planets, weapons, upgrades,
+  feed: {
+    heat: { name: 'Выстрелов до перегрева', about: 'Дай остыть заранее: после перегрева ждать дольше.' },
+    clip: { name: 'Магазин', about: 'Перезаряжается, когда пуст. В руках или за спиной.' },
+    charge: { name: 'Заряды', about: 'Восстанавливаются сами.' },
+  },
   gear: {
     name: gearNames({
       nouns: {
@@ -159,7 +164,7 @@ export const ru: Texts = {
     mouse: 'Клавиатура', mouseNote: 'В меню работают стрелки и Enter.',
     gamepad: 'Геймпад', gamepadNote: 'Любой геймпад типа Xbox. Нажми кнопку, чтобы он проснулся.',
     touch: 'Сенсор', touchNote: 'Стики появляются там, где ты ставишь пальцы.',
-    move: 'Бег', aim: 'Прицел', fire: 'Огонь', dash: 'Рывок сквозь опасность', switchGun: 'Сменить оружие', gear: 'Снаряжение и статы', debug: 'Панель отладки',
+    move: 'Бег', aim: 'Прицел', fire: 'Огонь', dash: 'Рывок сквозь опасность', switchGun: 'Сменить оружие', reload: 'Перезарядить заранее', tapAgain: 'Нажми на оружие в руках', gear: 'Снаряжение и статы', debug: 'Панель отладки',
     nextGun: 'Следующее или прошлое оружие', menus: 'Выбор и назад в меню', reroll: 'Сменить карты, разобрать вещь',
     aimFire: 'Прицел и огонь', nearest: 'Целиться в ближайшего врага',
     mouseMove: 'Двигай', holdLeft: 'Держи левую', wheel: 'Колесо', leftThumb: 'Левый палец', rightThumb: 'Правый палец', thumbOff: 'Убери правый палец', bigButton: 'Большая кнопка', tapGun: 'Нажми на оружие', topRight: 'Справа сверху',
@@ -189,7 +194,7 @@ export const ru: Texts = {
     beacons: (count) => `Зажги ${count} маяка`, cells: (count) => `Отнеси ${count} батареи к станции`,
     signs: 'Вставай на знаки в том порядке, как они вспыхивают', plates: (count) => `Нажми все ${count} плиты сразу`, carryStone: 'Неси на плиту', wrong: 'Не тот знак', watch: 'Смотри порядок ещё раз',
     light: (count) => `Проведи свет через все ${count} зеркала к воротам`, turnMirror: 'Стой здесь, чтобы повернуть зеркало', shut: 'Ворота закрыты', darkMirror: 'Свет должен коснуться каждого зеркала',
-    shipHere: 'Твой корабль прилетел', shipRun: 'Беги к нему, пока есть сундуки', carry: 'Неси к станции', throwIt: 'бросить', stand: 'Встань в круг', poor: 'Не хватает',
+    shipHere: 'Твой корабль прилетел', shipRun: 'Беги к нему, пока есть сундуки', horde: 'Их становится больше', hordeMost: 'Сюда идёт вся планета', shipGo: 'Скорее на корабль', carry: 'Неси к станции', throwIt: 'бросить', stand: 'Встань в круг', poor: 'Не хватает',
     altar: { blood: 'Алтарь крови', duel: 'Алтарь дуэли', greed: 'Алтарь жадности', trade: 'Алтарь обмена' },
     offer: {
       blood: (hp) => `Забирает ${hp} здоровья, даёт сундук`, duel: (elites) => `Нападут ${elites} элитных, у каждого сундук`,

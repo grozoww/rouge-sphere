@@ -15,6 +15,8 @@
 | Altars | One per wave: blood, duel, greed, trade |
 | Ruinara | Closed temple with rooms and corridors after Mossara, enemies that find their way: 3 enemies, a boss, two puzzles (signs, plates) |
 | Arkholm | Castle after Glacius, also with rooms: 4 enemies, a boss, and a puzzle of light and mirrors |
+| Weapon limits | Heat, magazines and charges: no weapon fires without a pause |
+| Horde after the boss | The longer you stay, the more of them come |
 
 ## Now
 

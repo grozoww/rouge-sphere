@@ -385,7 +385,7 @@ describe('weapons', () => {
       f.run(8, dt);
       return (1e6 - e.hp) / 8;
     });
-    expect(dps[0]).toBeGreaterThan(25);
+    expect(dps[0]).toBeGreaterThan(20);
     expect(Math.abs(dps[0]! / dps[1]! - 1)).toBeLessThan(0.12);
   });
 });

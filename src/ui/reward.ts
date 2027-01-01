@@ -43,6 +43,7 @@ function createChoice(ctx: Ctx, alone: boolean, openInventory: () => void): Choi
       [t.ui.damage, `${old ? t.reward.change(num(weaponDamage(old)), damage) : damage}${def.projectiles > 1 ? ` ×${def.projectiles}` : ''}`],
       [t.reward.rate, num(def.fireRate)],
       [t.reward.range, num(def.range, 0) + t.units.metres],
+      [t.feed[def.feed.kind].name, num(def.feed.shots)],
     ] as const)
       .map(([k, v]) => h('span', '', h('span', 'gun-label', k), h('b', '', v))));
   }

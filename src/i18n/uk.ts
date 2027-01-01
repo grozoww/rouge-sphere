@@ -47,7 +47,7 @@ const weapons: WeaponTexts = {
 };
 const upgrades: UpgradeTexts = {
   overcharge: { name: 'Перезаряджені комірки' },
-  cycler: { name: 'Швидкий затвор' },
+  cycler: { name: 'Швидкий затвор', about: () => 'Зброя швидше холоне й перезаряджається.' },
   hide: { name: 'Товста шкура' },
   knit: { name: 'Повільне загоєння' },
   plating: { name: 'Бронекостюм' },
@@ -103,6 +103,11 @@ export const uk: Texts = {
   units: { perSecond: '/с', speed: ' м/с', metres: ' м', seconds: ' с' },
   inline: (label) => label.toLowerCase(),
   rarity, slot, enemy, planets, weapons, upgrades,
+  feed: {
+    heat: { name: 'Пострілів до перегріву', about: 'Дай охолонути завчасно: після перегріву чекати довше.' },
+    clip: { name: 'Магазин', about: 'Перезаряджається, коли порожній. У руках чи за спиною.' },
+    charge: { name: 'Заряди', about: 'Відновлюються самі.' },
+  },
   gear: {
     name: gearNames({
       nouns: {
@@ -160,7 +165,7 @@ export const uk: Texts = {
     mouse: 'Клавіатура', mouseNote: 'У меню працюють стрілки та Enter.',
     gamepad: 'Геймпад', gamepadNote: 'Будь-який геймпад типу Xbox. Натисни кнопку, щоб він прокинувся.',
     touch: 'Сенсор', touchNote: 'Стіки з’являються там, де ти ставиш пальці.',
-    move: 'Біг', aim: 'Приціл', fire: 'Вогонь', dash: 'Ривок крізь небезпеку', switchGun: 'Змінити зброю', gear: 'Спорядження і стати', debug: 'Панель налагодження',
+    move: 'Біг', aim: 'Приціл', fire: 'Вогонь', dash: 'Ривок крізь небезпеку', switchGun: 'Змінити зброю', reload: 'Перезарядити завчасно', tapAgain: 'Торкнись зброї в руках', gear: 'Спорядження і стати', debug: 'Панель налагодження',
     nextGun: 'Наступна або попередня зброя', menus: 'Вибір і назад у меню', reroll: 'Інші карти, розібрати річ',
     aimFire: 'Приціл і вогонь', nearest: 'Цілитися в найближчого ворога',
     mouseMove: 'Рухай', holdLeft: 'Тримай ліву', wheel: 'Коліщатко', leftThumb: 'Лівий палець', rightThumb: 'Правий палець', thumbOff: 'Забери правий палець', bigButton: 'Велика кнопка', tapGun: 'Торкнись зброї', topRight: 'Праворуч угорі',
@@ -190,7 +195,7 @@ export const uk: Texts = {
     beacons: (count) => `Запали ${count} маяки`, cells: (count) => `Віднеси ${count} батареї до станції`,
     signs: 'Ставай на знаки в тому порядку, як вони спалахують', plates: (count) => `Натисни всі ${count} плити разом`, carryStone: 'Неси на плиту', wrong: 'Не той знак', watch: 'Дивись порядок ще раз',
     light: (count) => `Проведи світло через усі ${count} дзеркала до брами`, turnMirror: 'Стій тут, щоб повернути дзеркало', shut: 'Брама зачинена', darkMirror: 'Світло має торкнутися кожного дзеркала',
-    shipHere: 'Твій корабель прилетів', shipRun: 'Біжи до нього, поки є скрині', carry: 'Неси до станції', throwIt: 'кинути', stand: 'Стань у коло', poor: 'Не вистачає',
+    shipHere: 'Твій корабель прилетів', shipRun: 'Біжи до нього, поки є скрині', horde: 'Їх стає більше', hordeMost: 'Сюди йде вся планета', shipGo: 'Мерщій на корабель', carry: 'Неси до станції', throwIt: 'кинути', stand: 'Стань у коло', poor: 'Не вистачає',
     altar: { blood: 'Вівтар крові', duel: 'Вівтар двобою', greed: 'Вівтар жадібності', trade: 'Вівтар обміну' },
     offer: {
       blood: (hp) => `Забирає ${hp} здоров’я, дає скриню`, duel: (elites) => `Нападуть ${elites} елітні, у кожного скриня`,

@@ -40,8 +40,8 @@ Do not run git commands. Do not stop processes you did not start. Never touch th
   Add `--realtime 5` to measure fps. Put pictures only in `shots/`, with your name as prefix.
 
 ## Controls
-- Mouse + keyboard: WASD move, mouse aim, LMB fire, Space dash, 1/2/3 or wheel switch weapon, Tab inventory, Esc pause, Backquote debug panel.
-- Gamepad (Xbox names): left stick move, right stick aim, RT fire, A or LT dash, LB/RB or d-pad left/right previous/next weapon, Y or View inventory, Menu pause.
+- Mouse + keyboard: WASD move, mouse aim, LMB fire, Space dash, 1/2/3 or wheel switch weapon, R reload, Tab inventory, Esc pause, Backquote debug panel.
+- Gamepad (Xbox names): left stick move, right stick aim, RT fire, A or LT dash, LB/RB or d-pad left/right previous/next weapon, X reload, Y or View inventory, Menu pause.
 - Touch: left thumb moves, right thumb aims and fires, on-screen buttons for dash, weapons, inventory, pause. Fires by itself at near enemies (setting `autoFire`).
 - Co-op: every player has one gamepad with the controls above. Keyboard and mouse can take one seat in a game for two.
 - Test on a phone in the same Wi-Fi: `npm run dev:phone`, then open the Network address it prints.

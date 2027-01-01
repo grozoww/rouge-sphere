@@ -6,7 +6,7 @@ import { pointAt, surfaceDistance } from '../src/core/sphere';
 import { PLANET_IDS, type AltarKind, type PickupKind, type PlanetId } from '../src/core/types';
 import { createObjectives } from '../src/objectives';
 import { AltarSite } from '../src/objectives/altar';
-import { ALTAR, BEACONS, CARGO, CELLS, GOALS, GROWTH, LIGHT, OFFERS, PLATES, SHIP, SIGNS, goalFor, pressureAt } from '../src/objectives/data';
+import { ALTAR, BEACONS, CARGO, CELLS, GOALS, GROWTH, LIGHT, OFFERS, PLATES, SHIP, SIGNS, goalFor, hordeAt, pressureAt } from '../src/objectives/data';
 import { makeLayout } from '../src/world/layout';
 import { THEMES } from '../src/world/themes';
 import { fakeCtx } from './combat.fake';
@@ -459,6 +459,46 @@ describe('ship', () => {
     g.step(SHIP.time + 0.2);
     expect(g.log.slice(3)).toEqual(['done', 'cleared']);
     expect(g.drops).toHaveLength(0);
+  });
+  test.each(['mossara', 'glacius'] as const)('%s: the longer the player stays, the more of them come, and the worse', (planet) => {
+    const g = setup(planet), levels: number[] = [];
+    let elites = 0, loot = 0;
+    g.ctx.waves.start(g.def.waves);
+    g.step(3);
+    g.ctx.events.on('horde', ({ level }) => levels.push(level));
+    g.ctx.enemies.damage(g.ctx.waves.boss!, 1e6);
+    g.ctx.events.on('enemy:spawned', ({ enemy }) => { if (enemy.elite) elites++; if (!enemy.poor && enemy.type !== 'grub') loot++; });
+    const alive = () => g.ctx.enemies.list.filter((e) => e.alive).length;
+    // one kill per second makes room for new ones; a dying bomber takes many with it, so only averages count
+    const average = (seconds: number) => {
+      let sum = 0;
+      for (let i = 0; i < seconds; i++) { g.ctx.enemies.damage(g.ctx.enemies.list.find((e) => e.alive)!, 1e6); g.step(1, 20); sum += alive(); }
+      return sum / seconds;
+    };
+    g.step(2, 20);
+    const early = average(10), calm = elites;
+    average(28);
+    const late = average(20);
+    expect(late).toBeGreaterThan(early * 1.4);
+    expect(late).toBeGreaterThan(WAVES.maxAlive * 0.6);
+    expect(alive()).toBeLessThanOrEqual(WAVES.addsAlive);
+    expect(elites).toBeGreaterThan(calm + 2);
+    expect(loot).toBe(0);
+    expect(levels).toEqual([1, 2, 3]);
+    g.player.pos.copy(g.marks('ship')[0]!);
+    g.step(SHIP.time + 0.5);
+    expect(g.log.slice(-2)).toEqual(['done', 'cleared']);
+    expect(alive()).toBe(0);
+  });
+  test('the horde only grows, and ends when the wave is skipped', () => {
+    const at = [0, 10, 20, 40, 80, 500].map((s) => hordeAt(s, 25));
+    at.slice(1).forEach((h, i) => { expect(h.pressure).toBeGreaterThanOrEqual(at[i]!.pressure); expect(h.fury).toBeGreaterThanOrEqual(at[i]!.fury); });
+    expect(at.at(-1)).toEqual({ pressure: WAVES.maxAlive / 25, fury: 1, level: SHIP.horde.levels });
+    const g = bossDown();
+    g.step(5);
+    g.ctx.waves.skip();
+    g.step(1);
+    expect(g.log).toEqual(['cleared']);
   });
   test('boarding is faster with the whole team', () => {
     const g = bossDown(2), [a, b] = g.players, spot = g.marks('ship')[0]!;

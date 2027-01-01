@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import type { AltarKind, Enemy, GameState, GearItem, GoalKind, PlanetId, WeaponInstance } from './types';
+import type { AltarKind, Enemy, GameState, GearItem, GoalKind, PlanetId, WeaponFeed, WeaponInstance } from './types';
 
 /** Events of one player. `seat` is their index; the seat's own bus fills it in. */
 interface Own { seat?: number }
@@ -21,6 +21,9 @@ export interface GameEvents {
   'player:dash': Own;
   'weapon:fired': Own & { weapon: WeaponInstance };
   'weapon:changed': Own & { slot: number };
+  /** The weapon in the hands needs a pause: too hot, reloading or empty. */
+  'weapon:blocked': Own & { feed: WeaponFeed['kind'] };
+  'weapon:ready': Own & { feed: WeaponFeed['kind'] };
   /** `shared`: a teammate picked it up, this player only gets their part. */
   'pickup': Own & { kind: 'scrap' | 'health' | 'chest'; amount: number; shared?: boolean };
   'gear:found': Own & { item: GearItem };
@@ -32,6 +35,8 @@ export interface GameEvents {
   'goal:start': { goal: GoalKind };
   /** One part is finished: a beacon is lit, a cell is delivered, a stone lies on its plate. `lost`: the ship loses a chest, a wrong sign, or a gate that the light reached too early. */
   'goal:step': { goal: GoalKind; pos: THREE.Vector3; lost?: boolean };
+  /** The ship waits and the planet sends more and more. `level`: 1, 2, ... */
+  'horde': { level: number };
   'goal:done': { goal: GoalKind; pos: THREE.Vector3 };
   'cargo:taken': { pos: THREE.Vector3 };
   /** It shows its place in the order, or was stepped on. `note`: number of the sign. */
@@ -60,7 +65,7 @@ export class EventBus {
 }
 
 const OWN: ReadonlySet<keyof GameEvents> = new Set([
-  'player:hit', 'player:healed', 'player:died', 'player:revived', 'player:dash', 'player:throw', 'weapon:fired', 'weapon:changed', 'pickup', 'gear:found', 'loadout',
+  'player:hit', 'player:healed', 'player:died', 'player:revived', 'player:dash', 'player:throw', 'weapon:fired', 'weapon:changed', 'weapon:blocked', 'weapon:ready', 'pickup', 'gear:found', 'loadout',
 ]);
 
 /** The shared bus as one player hears it: everything about the world, but only their own player events. */

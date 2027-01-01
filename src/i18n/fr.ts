@@ -48,7 +48,7 @@ const weapons: WeaponTexts = {
 };
 const upgrades: UpgradeTexts = {
   overcharge: { name: 'Cellules surchargées' },
-  cycler: { name: 'Culasse rapide' },
+  cycler: { name: 'Culasse rapide', about: () => 'Les armes refroidissent et se rechargent aussi plus vite.' },
   hide: { name: 'Peau épaisse' },
   knit: { name: 'Lente guérison' },
   plating: { name: 'Tenue blindée' },
@@ -104,6 +104,11 @@ export const fr: Texts = {
   units: { perSecond: '/s', speed: ' m/s', metres: ' m', seconds: ' s' },
   inline: (label) => label.toLowerCase(),
   rarity, slot, enemy, planets, weapons, upgrades,
+  feed: {
+    heat: { name: 'Tirs avant surchauffe', about: 'Laisse-la refroidir avant : après une surchauffe, c’est plus long.' },
+    clip: { name: 'Chargeur', about: 'Il se recharge une fois vide. En main ou dans le dos.' },
+    charge: { name: 'Charges', about: 'Elles reviennent toutes seules.' },
+  },
   gear: {
     name: gearNames({
       adjectiveLast: true,
@@ -163,7 +168,7 @@ export const fr: Texts = {
     mouse: 'Clavier', mouseNote: 'Les flèches et Entrée marchent aussi dans les menus.',
     gamepad: 'Manette', gamepadNote: 'Toute manette de type Xbox. Appuie sur un bouton pour la réveiller.',
     touch: 'Tactile', touchNote: 'Les sticks apparaissent là où tu poses les pouces.',
-    move: 'Bouger', aim: 'Viser', fire: 'Tirer', dash: 'Ruée à travers le danger', switchGun: 'Changer d’arme', gear: 'Équipement et stats', debug: 'Panneau de débogage',
+    move: 'Bouger', aim: 'Viser', fire: 'Tirer', dash: 'Ruée à travers le danger', switchGun: 'Changer d’arme', reload: 'Recharger plus tôt', tapAgain: 'Touche l’arme en main', gear: 'Équipement et stats', debug: 'Panneau de débogage',
     nextGun: 'Arme suivante ou précédente', menus: 'Choisir et revenir dans les menus', reroll: 'Autres cartes, recycler l’équipement',
     aimFire: 'Viser et tirer', nearest: 'Viser l’ennemi le plus proche',
     mouseMove: 'Bouger', holdLeft: 'Maintenir le gauche', wheel: 'Molette', leftThumb: 'Pouce gauche', rightThumb: 'Pouce droit', thumbOff: 'Pouce droit levé', bigButton: 'Gros bouton', tapGun: 'Touche une arme', topRight: 'En haut à droite',
@@ -193,7 +198,7 @@ export const fr: Texts = {
     beacons: (count) => `Allume ${count} balises`, cells: (count) => `Porte ${count} cellules au quai`,
     signs: 'Marche sur les signes dans l’ordre où ils brillent', plates: (count) => `Enfonce les ${count} dalles en même temps`, carryStone: 'Apporte-la sur une dalle', wrong: 'Mauvais signe', watch: 'Regarde encore l’ordre',
     light: (count) => `Guide la lumière par les ${count} miroirs jusqu’à la porte`, turnMirror: 'Reste ici pour tourner le miroir', shut: 'La porte reste fermée', darkMirror: 'La lumière doit toucher chaque miroir',
-    shipHere: 'Ton vaisseau est là', shipRun: 'Cours avant que les coffres ne tombent', carry: 'Apporte-la au quai', throwIt: 'lancer', stand: 'Place-toi dans le cercle', poor: 'Pas assez',
+    shipHere: 'Ton vaisseau est là', shipRun: 'Cours avant que les coffres ne tombent', horde: 'Ils sont de plus en plus nombreux', hordeMost: 'Toute la planète arrive', shipGo: 'Vite, au vaisseau', carry: 'Apporte-la au quai', throwIt: 'lancer', stand: 'Place-toi dans le cercle', poor: 'Pas assez',
     altar: { blood: 'Autel du sang', duel: 'Autel du duel', greed: 'Autel de l’avidité', trade: 'Autel du troc' },
     offer: {
       blood: (hp) => `Coûte ${hp} points de vie, donne un coffre`, duel: (elites) => `${elites} élites attaquent, chacune avec un coffre`,

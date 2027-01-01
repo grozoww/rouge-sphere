@@ -75,7 +75,7 @@ Orange glow, 35% bigger. Health ×2.6, damage ×1.3. They pay 4 times the scrap 
 4. The planet opens its enemy types step by step: 2 in wave 1, all of them in the wave before the boss.
 5. The last ones **hunt** you: when 3 or fewer are left, or 14 s after the last one appeared. Arrows at the edge of the screen show the last 5.
 
-In a wave with a [goal](objectives.md) extra groups come until the goal is reached. They fill the map to 70% of the usual crowd (40% for the puzzles, 50% for the ship) and drop nothing. Who takes longer than 40 s, except for the ship, gets more, up to 130%. Killing them all does not end the wave, only the goal does.
+In a wave with a [goal](objectives.md) extra groups come until the goal is reached. They fill the map to 70% of the usual crowd (40% for the puzzles) and drop nothing. Who takes longer than 40 s gets more, up to 130%. After the boss the crowd [grows all the time](objectives.md#the-ship). Killing them all does not end the wave, only the goal does.
 
 | | First wave: budget, swarm, crowd | Last wave before the boss |
 |---|---|---|

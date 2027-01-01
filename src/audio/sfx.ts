@@ -71,6 +71,13 @@ export const SFX: Record<SfxId, SfxDef> = {
       for (const f of [4180, 5230, 6170]) s.tone('sine', f, f * 0.995, 0.2, 0.28 * v, { at, fm: [1.41, 0.5] });
     }
   } },
+  overheat: { length: 0.7, level: 0.42, gap: 0.2, jitter: 0.05, vital: true, play(s) {
+    s.noise('highpass', 7000, 2600, 0.6, 0.8, { attack: 0.02 }); s.noise('bandpass', 3200, 1100, 0.45, 0.5, { q: 2 }); s.tone('square', 420, 120, 0.12, 0.4);
+  } },
+  reload: { length: 0.4, level: 0.42, gap: 0.1, jitter: 0.04, vital: true, play(s) {
+    s.noise('bandpass', 1900, 1200, 0.05, 1, { q: 3 }); s.tone('square', 210, 110, 0.05, 0.5);
+    s.noise('bandpass', 1300, 2400, 0.12, 0.5, { at: 0.1, attack: 0.03, q: 2 }); s.noise('bandpass', 2700, 1800, 0.05, 0.9, { at: 0.25, q: 3 });
+  } },
   hit: { length: 0.1, level: 0.24, gap: 0.045, jitter: 0.14, play(s) {
     s.tone('triangle', 420, 130, 0.06, 0.9); s.noise('bandpass', 2300, 900, 0.045, 0.8, { q: 1.2 });
   } },

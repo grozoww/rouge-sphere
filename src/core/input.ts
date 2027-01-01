@@ -8,7 +8,7 @@ export type PadButton = (typeof PAD)[keyof typeof PAD];
 
 /** What a pad button does during a fight, as the matching key. */
 const PAD_KEYS: [PadButton, string][] = [
-  [PAD.A, 'Space'], [PAD.LT, 'Space'],
+  [PAD.A, 'Space'], [PAD.LT, 'Space'], [PAD.X, 'KeyR'],
 ];
 
 /** A floating thumb stick: it appears where the finger lands. Pixels, for the UI to draw. */

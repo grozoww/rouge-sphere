@@ -35,11 +35,12 @@ export function planWave(ctx: Pick<Ctx, 'rng'>, planet: Pick<PlanetDef, 'id' | '
 }
 
 /** A group on top of the plan. `poor`: it drops nothing. */
-function extraGroup({ rng }: Pick<Ctx, 'rng'>, planet: PlanetDef, wave: number, count: number, poor: boolean): Order[] {
+function extraGroup({ rng }: Pick<Ctx, 'rng'>, planet: PlanetDef, wave: number, count: number, poor: boolean, fury = 0): Order[] {
   // mothers would fill the map without an end
   const open = planet.roster.slice(0, openRoster(planet.roster.length, wave, planet.waves)).filter((t) => t !== 'broodmother');
   return Array.from({ length: Math.max(1, Math.round(count)) }, () => ({
-    type: rng.chance(WAVES.extraRoster) ? rng.weighted(open, (t) => DEFS[t].weight) : planet.swarm, elite: false, poor,
+    type: rng.chance(WAVES.extraRoster + (WAVES.fury.roster - WAVES.extraRoster) * fury) ? rng.weighted(open, (t) => DEFS[t].weight) : planet.swarm,
+    elite: fury > 0 && rng.chance(WAVES.fury.elites * fury), poor,
   }));
 }
 
@@ -52,7 +53,7 @@ export function createWaves(ctx: Ctx): WaveSystem {
   const anchor = new Vector3(), spot = new Vector3();
   let wave = 0, size = 0, running = false, ordering = false;
   let groups: Order[][] = [], active: Order[] = [], queued = 0;
-  let spawnT = 0, groupT = 0, crowd = 0, pressure = 0, boss: Enemy | null = null, bossT = -1;
+  let spawnT = 0, groupT = 0, crowd = 0, pressure = 0, fury = 0, boss: Enemy | null = null, bossT = -1;
   let alive = 0, sinceSpawn = 0;
 
   const countAlive = () => { let n = 0; for (const e of ctx.enemies.list) if (e.alive) n++; return n; };
@@ -97,6 +98,8 @@ export function createWaves(ctx: Ctx): WaveSystem {
     get boss() { return boss?.alive ? boss : null; },
     get pressure() { return pressure; },
     set pressure(v) { pressure = v; },
+    get fury() { return fury; },
+    set fury(v) { fury = v; },
 
     start(n) {
       enemies().measure();
@@ -112,7 +115,7 @@ export function createWaves(ctx: Ctx): WaveSystem {
       groupT = WAVES.groupTimeout;
       crowd = crowdFor(planet.id, n) * teamScale(ctx.seats.length, TEAM.count);
       running = true;
-      pressure = 0;
+      pressure = fury = 0;
       enemies().hunt = false;
       ctx.events.emit('wave:start', { wave: n, total: planet.waves, boss: isBoss });
     },
@@ -127,16 +130,16 @@ export function createWaves(ctx: Ctx): WaveSystem {
       clearQueue();
       ctx.enemies.killAll();
       // the death of a boss calls the ship
-      pressure = 0;
+      pressure = fury = 0;
     },
-    reset() { wave = size = pressure = 0; running = false; boss = null; clearQueue(); },
+    reset() { wave = size = pressure = fury = 0; running = false; boss = null; clearQueue(); },
 
     update(dt) {
       if (!running) return;
       alive = countAlive();
       if (boss && !boss.alive) { boss = null; clearQueue(); }
       const limit = crowd * (pressure || 1);
-      if (pressure > 0 && !groups.length && !active.length) add(extraGroup(ctx, ctx.world.planet, wave, limit * WAVES.groupShare, true));
+      if (pressure > 0 && !groups.length && !active.length) add(extraGroup(ctx, ctx.world.planet, wave, limit * WAVES.groupShare * (1 - WAVES.fury.split * fury), true, fury));
       if (alive + queued === 0) {
         running = false;
         ctx.events.emit('wave:cleared', { wave, total: ctx.world.planet.waves });
@@ -155,10 +158,10 @@ export function createWaves(ctx: Ctx): WaveSystem {
         groupT = 0;
       }
       if (!active.length && groups.length && bossT < 0) {
-        const room = alive + groups[0]!.length <= limit, late = groupT >= WAVES.groupTimeout * (boss ? 1.3 : 1);
-        if (late ? alive < limit * WAVES.overflow : !boss && room && groupT >= WAVES.groupGap) nextGroup();
+        const next = groups[0]!.length, room = fury ? alive + next * (1 - fury) < limit : alive + next <= limit, late = groupT >= WAVES.groupTimeout * (boss ? 1.3 : 1);
+        if (late ? alive < limit * WAVES.overflow : !boss && room && groupT >= WAVES.groupGap * (1 - WAVES.fury.haste * fury)) nextGroup();
       }
-      const most = pressure ? Math.min(WAVES.maxAlive, crowd * WAVES.goalCrowd) : WAVES.maxAlive;
+      const most = pressure ? Math.min(WAVES.maxAlive, crowd * Math.max(WAVES.goalCrowd, pressure)) : WAVES.maxAlive;
       while (active.length && spawnT <= 0 && alive < most) {
         const o = active.shift()!;
         spawn(o.type, place(DEFS[o.type].radius), o.elite, o.poor);
